@@ -151,14 +151,8 @@ ShellRoot {
             } else if (testRoot.phase === "clear") {
                 if (!testRoot.require(success && secret.token === "", message))
                     return;
-                testRoot.phase = "inbox";
-                inboxWorker.source = Qt.resolvedUrl("../../src/JS/Integrations/GitHub/InboxParserBackgroundWorker.js");
-                inboxWorker.sendMessage({
-                    seq: 1,
-                    payloadText: testRoot.payload + "\nSPLIT\n[]\nSPLIT\n",
-                    separator: "SPLIT",
-                    allSegmentCount: 1
-                });
+                testRoot.phase = "inboxFetch";
+                inboxFetch.fetch(true);
             }
         }
         onTokenLoaded: function (token) {
@@ -173,6 +167,28 @@ ShellRoot {
                 return;
             testRoot.phase = "lookup";
             secret.loadToken();
+        }
+    }
+    InboxFetchService {
+        id: inboxFetch
+
+        providerApi: GitHubManager.getProviderApi(GitHubManager.providerTypes[0])
+        token: "ghp_test_only"
+
+        onFetchFailed: message => testRoot.require(false, "Filtered inbox fetch failed: " + message)
+        onFetchResultReady: (items, unreadCount, complete) => {
+            if (!testRoot.require(testRoot.phase === "inboxFetch" && complete && items.length === 2 && unreadCount === 1, "Filtered inbox did not return both read and unread threads"))
+                return;
+            if (!testRoot.require(items[0].threadId === "42" && items[0].unread && !items[0].participated && items[1].threadId === "43" && !items[1].unread && items[1].participated, "Filtered inbox lost read or participation status"))
+                return;
+            testRoot.phase = "inbox";
+            inboxWorker.source = Qt.resolvedUrl("../../src/JS/Integrations/GitHub/InboxParserBackgroundWorker.js");
+            inboxWorker.sendMessage({
+                seq: 1,
+                payloadText: testRoot.payload + "\nSPLIT\n[]\nSPLIT\n",
+                separator: "SPLIT",
+                allSegmentCount: 1
+            });
         }
     }
     PluginCache {

@@ -252,23 +252,22 @@ Item {
         if (normalizedLogin && normalizedUrl.indexOf("file://") === 0)
             localAvatarsByLogin[normalizedLogin] = normalizedUrl;
     }
-    // Preserve cached threads outside the fetched window; only covered absences can mean Done.
+    // Preserve missing cached threads only when the refresh did not cover the entire cache.
     function retainUncoveredMessages(previousItems, incomingItems, complete) {
         let incoming = incomingItems || [];
         let result = incoming.slice(0);
+        if (complete)
+            return result.sort((left, right) => messageUpdatedAtMs(right) - messageUpdatedAtMs(left));
+
         let seen = {};
         for (let item of incoming)
             if (item && item.threadId)
                 seen[item.threadId] = true;
-        let oldestIncoming = oldestMessageUpdatedAtMs(incoming);
         for (let item of previousItems || []) {
             if (!item || !item.threadId || seen[item.threadId])
                 continue;
-            let timestamp = messageUpdatedAtMs(item);
-            if (!complete || (incoming.length > 0 && (!timestamp || !oldestIncoming || timestamp < oldestIncoming))) {
-                result.push(item);
-                seen[item.threadId] = true;
-            }
+            result.push(item);
+            seen[item.threadId] = true;
         }
         result.sort((left, right) => messageUpdatedAtMs(right) - messageUpdatedAtMs(left));
         return result;

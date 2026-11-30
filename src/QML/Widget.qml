@@ -85,11 +85,8 @@ PluginComponent {
 
     // Reconcile only the covered window and retain older cached threads outside it.
     function _applyFetchedMessages(items, unread, fetchWasComplete) {
-        // GitHub's list response has no Done field. Pseudo-sync Done by treating
-        // a previously cached thread as Done only after the fetcher confirms that
-        // its response covers the cached window (or has reached its final page).
-        // This is deliberately based on `updated_at`, not notification reason or
-        // repository visibility: https://docs.github.com/en/rest/activity/notifications#list-notifications-for-the-authenticated-user
+        // GitHub filters Done on the server. Only remove missing cached threads
+        // once the response covers the cached window or reaches the final page.
         // A returned thread clears a prior inferred entry. For plugin-originated
         // Done entries, a later `updated_at` reopens the thread; an unchanged
         // response preserves the local Done choice.
