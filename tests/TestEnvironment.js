@@ -87,6 +87,10 @@ if [ "$GITHUB_INBOX_TEST_MUTATIONS" = 1 ]; then
     esac
   done
   case "$request_url" in
+    'https://api.github.com/notifications?per_page=50&all=true&is_done=false&page=1')
+      printf '%s' '[{"id":"42","unread":true,"updated_at":"2026-10-24T10:00:00Z","subject":{"title":"Unread inbox thread"}},{"id":"43","unread":false,"updated_at":"2026-10-23T10:00:00Z","subject":{"title":"Read inbox thread"}}]';;
+    'https://api.github.com/notifications?per_page=50&all=true&is_done=false&participating=true&page=1')
+      printf '%s' '[{"id":"43","unread":false,"subject":{"title":"Read inbox thread"}}]';;
     https://api.github.com/notifications/threads/101|https://api.github.com/notifications/threads/102) printf 204; exit 0;;
     https://api.github.com/notifications/threads/103) printf 403; exit 0;;
     https://api.github.com/repos/owner/repo/pulls/42)

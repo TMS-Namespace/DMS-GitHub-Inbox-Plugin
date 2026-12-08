@@ -147,7 +147,7 @@ TestCase {
         verify(manyBody.indexOf("owner/one, owner/two") >= 0);
         verify(manyBody.indexOf("One") < 0);
     }
-    // A capped refresh must neither erase older cache entries nor duplicate returned threads.
+    // Complete refreshes remove missing threads even when the last active thread is newer.
     function test_refreshRetainsUncoveredCache() {
         let previous = [
             {
@@ -170,7 +170,7 @@ TestCase {
             }
         ];
         let covered = messageState.retainUncoveredMessages(previous, incoming, true);
-        compare(covered.map(item => item.threadId), ["boundary", "old"]);
+        compare(covered.map(item => item.threadId), ["boundary"]);
         let partial = messageState.retainUncoveredMessages(previous, incoming, false);
         compare(partial.map(item => item.threadId), ["recentMissing", "boundary", "old"]);
         compare(messageState.retainUncoveredMessages(previous, [], false).length, 3);

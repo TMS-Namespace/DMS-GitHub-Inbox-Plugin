@@ -17,7 +17,7 @@ function loadGitHubHelpers() {
 }
 
 async function main() {
-    const response = await fetch("https://api.github.com/notifications?per_page=5", {
+    const response = await fetch("https://api.github.com/notifications?per_page=5&all=true&is_done=false", {
         headers: {
             Accept: "application/vnd.github+json",
             Authorization: `Bearer ${token}`,
