@@ -42,6 +42,14 @@ TestCase {
             }
         });
     }
+    // The address each link opens, taken from the row the same way a click does.
+    function linkUrl(row, linkName) {
+        if (linkName === "messageTitleLink")
+            return row.webUrl;
+        if (linkName === "repositoryLink")
+            return row.repositoryWebUrl();
+        return row.authorProfile(row.resolvedAuthors[0]);
+    }
     // Collect repeated avatar instances so all three edges can be checked, not just the first.
     function namedItems(item, name) {
         let matches = item.objectName === name ? [item] : [];
@@ -144,7 +152,7 @@ TestCase {
             let label = findChild(row, pair[0]);
             let tooltip = findChild(row, pair[1]);
             verify(label.truncated);
-            compare(tooltip.text, label.text + "\n" + pair[3]);
+            compare(tooltip.text, label.text + "\n" + pair[3] + "\n" + linkUrl(row, pair[2]));
             compare(tooltip.multiline, true);
             compare(tooltip.target, label);
             compare(tooltip.hoverArea.objectName, pair[2]);
@@ -160,9 +168,9 @@ TestCase {
             }
         ];
         wait(30);
-        for (let pair of [["messageTitleText", "messageTitleTooltip", "Open web page"], ["repositoryNameText", "repositoryTooltip", "Open repo web page"], ["authorNameText", "authorTooltip", "Open author's web page"]]) {
+        for (let pair of [["messageTitleText", "messageTitleTooltip", "messageTitleLink", "Open web page"], ["repositoryNameText", "repositoryTooltip", "repositoryLink", "Open repo web page"], ["authorNameText", "authorTooltip", "authorProfileLink", "Open author's web page"]]) {
             compare(findChild(row, pair[0]).truncated, false);
-            compare(findChild(row, pair[1]).text, pair[2]);
+            compare(findChild(row, pair[1]).text, pair[3] + "\n" + linkUrl(row, pair[2]));
         }
         row.destroy();
     }
@@ -230,6 +238,14 @@ TestCase {
         compare(closeSpy.count, 0);
         activeRow.destroy();
         activeRow = null;
+    }
+
+    // A tooltip never shows an address that a click would refuse to open.
+    function test_linkTooltipOmitsBlockedAddress() {
+        let row = createRow(0);
+        compare(row.linkTooltipText("", "Open web page", "https://example.com/elsewhere"), "Open web page");
+        compare(row.linkTooltipText("Label", "Open web page", ""), "Label\nOpen web page");
+        row.destroy();
     }
     // The repository row and metadata keep the new theme-relative gap without overflowing cards.
     function test_messageContentGapsFitCard() {
@@ -343,7 +359,7 @@ TestCase {
         tryCompare(title, "truncated", true);
         row.titleLines = 4;
         tryCompare(title, "truncated", false);
-        compare(tooltip.text, Plugin.GitHubConstants.openWebPageTooltipText);
+        compare(tooltip.text, Plugin.GitHubConstants.openWebPageTooltipText + "\n" + row.webUrl);
         row.destroy();
     }
 

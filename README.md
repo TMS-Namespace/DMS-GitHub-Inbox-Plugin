@@ -61,7 +61,7 @@ This plugin uses a **GitHub classic personal access token**, which can be create
   - New: Setting for the number of inbox pages to fetch.
   - Improvement: Optimized popup opening speed.
   - Fix: Adapt to new `Dux v2.2` behavior.
-  - Improvement: Some cosmetic changes, including some animations.
+  - Improvement: Various cosmetic changes, including some animations.
 - v2.0.0 :
   - New: Added setting button in top bar.
   - Improvement: Migration to `Dux API v2`.

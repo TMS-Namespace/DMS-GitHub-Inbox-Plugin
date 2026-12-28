@@ -294,9 +294,12 @@ ShellRoot {
                 let metadata = checks.find(message, "messageMetadataRow");
                 if (!checks.require(metadata.mapToItem(message, 0, 0).y + metadata.height <= message.height - Theme.spacingS, "Date card metadata exceeds bottom padding with native fonts"))
                     return;
-                for (let pair of [["messageTitleTooltip", "Open web page"], ["repositoryTooltip", "Open repo web page"], ["authorTooltip", "Open author's web page"]]) {
+                // The overlong author name is not a GitHub login, so its tooltip offers no address.
+                for (let pair of [["messageTitleTooltip", "Open web page", true], ["repositoryTooltip", "Open repo web page", true], ["authorTooltip", "Open author's web page", false]]) {
                     let tooltip = checks.find(message, pair[0]);
-                    if (!checks.require(tooltip && tooltip.multiline && tooltip.target.truncated && tooltip.hoverArea && tooltip.text === tooltip.target.text + "\n" + pair[1], "Truncated links lost their native full-text tooltip: " + pair[0]))
+                    let lines = tooltip ? tooltip.text.split("\n") : [];
+                    let addressShown = pair[2] ? lines.length === 3 && lines[2].startsWith("https://github.com/") : lines.length === 2;
+                    if (!checks.require(tooltip && tooltip.multiline && tooltip.target.truncated && tooltip.hoverArea && lines[0] === tooltip.target.text && lines[1] === pair[1] && addressShown, "Truncated links lost their native full-text tooltip: " + pair[0]))
                         return;
                     let content = tooltip.findTextContent(tooltip);
                     if (!checks.require(content && content.horizontalAlignment === Text.AlignLeft, "Native tooltip content is not left-aligned: " + pair[0]))
