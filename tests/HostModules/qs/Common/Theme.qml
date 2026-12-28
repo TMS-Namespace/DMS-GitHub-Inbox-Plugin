@@ -10,10 +10,13 @@ QtObject {
     readonly property int fontSizeLarge: 18
     readonly property int fontSizeMedium: 14
     readonly property int fontSizeSmall: 12
+    readonly property int iconSize: 24
+    readonly property int listItemHeight: 56
     readonly property color nestedSurface: "#22252b"
     readonly property color outlineMedium: "#666a73"
     readonly property color outlineVariant: "#555963"
     readonly property color primary: "#5267d9"
+    readonly property int spacingL: 16
     readonly property int spacingM: 12
     readonly property int spacingS: 8
     readonly property int spacingXL: 24

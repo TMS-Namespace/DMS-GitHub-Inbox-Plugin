@@ -8,7 +8,7 @@ import ".."
 import qs.Common
 import qs.DCommon.Widgets
 
-DCollapsibleSection {
+SettingsSection {
     id: statsView
 
     readonly property var rows: [
@@ -32,10 +32,10 @@ DCollapsibleSection {
         }
     ]
 
-    objectName: "apiCallStatsView"
+    iconName: "bar_chart"
+    sectionName: "apiCallStatsView"
     title: "API Statistics"
     visible: GitHubConstants.apiCallStatsEnabled
-    width: parent.width
 
     Column {
         id: statsTable
