@@ -100,35 +100,33 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingXS
 
-                DActionButton {
+                SpinningActionButton {
                     id: dateReadArea
 
                     backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
                     buttonSize: GitHubConstants.popoutRepoDoneButtonSizePx
                     enabled: !groupCard.isBusy && groupCard.hasUnreadActionItems
                     iconColor: dateReadArea.hovered ? Theme.primary : Theme.surfaceText
-                    iconName: "mark_email_read"
                     iconSize: GitHubConstants.popoutRepoDoneIconSizePx
                     objectName: "groupReadButton"
                     opacity: groupCard.hasUnreadActionItems && groupCard.headerActionsHovered ? 1 : 0
-                    radius: width / 2
+                    symbol: "mark_email_read"
                     tooltipText: groupCard.isBusy ? "Not available during refresh" : "Mark group as read"
                     visible: groupCard.expanded && groupCard.hasActionItems
 
                     onClicked: groupCard.markGroupRead(groupCard.actionItems())
                 }
-                DActionButton {
+                SpinningActionButton {
                     id: dateDoneArea
 
                     backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
                     buttonSize: GitHubConstants.popoutRepoDoneButtonSizePx
                     enabled: !groupCard.isBusy
                     iconColor: dateDoneArea.hovered ? Theme.primary : Theme.surfaceText
-                    iconName: "done"
                     iconSize: GitHubConstants.popoutRepoDoneIconSizePx
                     objectName: "groupDoneButton"
                     opacity: groupCard.headerActionsHovered ? 1 : 0
-                    radius: width / 2
+                    symbol: "done"
                     tooltipText: groupCard.isBusy ? "Not available during refresh" : "Mark group as done"
                     visible: groupCard.expanded && groupCard.hasActionItems
 

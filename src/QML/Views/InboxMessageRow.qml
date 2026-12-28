@@ -502,17 +502,16 @@ Item {
                 }
             }
 
-            DActionButton {
+            SpinningActionButton {
                 id: readToggleArea
 
                 backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
                 buttonSize: GitHubConstants.messageActionButtonSizePx
                 enabled: !row.isBusy && row.threadId !== ""
                 iconColor: readToggleArea.hovered ? Theme.primary : Theme.surfaceText
-                iconName: row.unread ? "mark_email_read" : "mark_email_unread"
                 iconSize: GitHubConstants.messageActionButtonIconSizePx
                 objectName: "messageReadButton"
-                radius: width / 2
+                symbol: row.unread ? "mark_email_read" : "mark_email_unread"
                 tooltipText: row.unread ? "Mark as read" : "Mark as unread"
 
                 onClicked: {
@@ -522,17 +521,16 @@ Item {
                         row.markUnread(row.threadId);
                 }
             }
-            DActionButton {
+            SpinningActionButton {
                 id: doneArea
 
                 backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
                 buttonSize: GitHubConstants.messageActionButtonSizePx
                 enabled: !row.isBusy && row.threadId !== ""
                 iconColor: doneArea.hovered ? Theme.primary : Theme.surfaceText
-                iconName: "done"
                 iconSize: GitHubConstants.messageActionButtonIconSizePx
                 objectName: "messageDoneButton"
-                radius: width / 2
+                symbol: "done"
                 tooltipText: "Mark as done"
 
                 onClicked: row.markDone(row.threadId)

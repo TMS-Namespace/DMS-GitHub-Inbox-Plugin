@@ -213,7 +213,7 @@ ShellRoot {
                     return;
                 panel.isLoading = false;
                 panel.tokenConfigured = false;
-                let disabledIcon = checks.find(headerAction, "disabledToolbarIcon");
+                let disabledIcon = checks.find(headerAction, "buttonSymbol");
                 if (!checks.require(!headerAction.enabled && disabledIcon.visible && disabledIcon.color === headerAction.iconColor && headerAction.color === headerAction.backgroundColor, "Disabled toolbar icon or background changed style"))
                     return;
                 panel.tokenConfigured = true;

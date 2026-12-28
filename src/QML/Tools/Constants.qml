@@ -179,6 +179,9 @@ QtObject {
     /// Default maximum number of lines rendered for an inbox message title.
     readonly property int defaultTitleLines: 2
 
+    /// Opacity of a button icon while its button is disabled, matching Dux.
+    readonly property real disabledIconOpacity: 0.38
+
     /// Minimum interval between repeated background-refresh error notifications.
     readonly property int errorNotificationRepeatMs: 600000
 
@@ -201,6 +204,9 @@ QtObject {
 
     /// Retain the compact selector's subdued accent instead of the filled theme default.
     readonly property real filterSelectionOpacity: 0.16
+
+    /// Degrees a button icon turns when the pointer enters the button.
+    readonly property int fullTurnDegrees: 360
 
     // =========================================================================
     // GitHub Web & API URLs

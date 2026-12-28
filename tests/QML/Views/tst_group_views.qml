@@ -32,6 +32,23 @@ TestCase {
         return groups;
     }
 
+    // The pointer entering an enabled button turns its icon once and leaves it upright.
+    function test_buttonIconTurnsOnHover() {
+        let component = Qt.createComponent("../../../src/QML/Views/SpinningActionButton.qml");
+        compare(component.status, Component.Ready, component.errorString());
+        let button = createTemporaryObject(component, testCase, {
+            symbol: "done"
+        });
+        verify(button);
+        let icon = findChild(button, "buttonSymbol");
+        compare(icon.rotation, 0);
+        testCase.visible = true;
+        mouseMove(button, button.width / 2, button.height / 2);
+        tryVerify(() => icon.rotation > 0);
+        tryCompare(icon, "rotation", 360);
+        testCase.visible = false;
+    }
+
     // Opening and closing is animated; a card that starts open is shown at full height at once.
     function test_groupBodyAnimatesOnToggle() {
         let component = Qt.createComponent("../../../src/QML/Views/RepoGroupingGroupView.qml");
@@ -170,5 +187,8 @@ TestCase {
         compare(repository.height, row.avatarSize);
     }
 
+    height: 600
     name: "GroupViews"
+    when: windowShown
+    width: 600
 }

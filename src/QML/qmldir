@@ -57,6 +57,7 @@ InboxPopoutView 1.0 Views/InboxPopoutView.qml
 InboxPopoutContent 1.0 Views/InboxPopoutContent.qml
 GitHubTokenSetting 1.0 Views/GitHubTokenSetting.qml
 SettingsCacheView 1.0 Views/SettingsCacheView.qml
+SpinningActionButton 1.0 Views/SpinningActionButton.qml
 SettingsApiStatsView 1.0 Views/SettingsApiStatsView.qml
 SettingsIntroView 1.0 Views/SettingsIntroView.qml
 SettingsContentView 1.0 Views/SettingsContentView.qml
