@@ -328,10 +328,10 @@ QtObject {
     readonly property int maxTitleLines: 6
 
     /// Pixel size of the icon glyph inside each action button.
-    readonly property int messageActionButtonIconSizePx: 13
+    readonly property int messageActionButtonIconSizePx: 15
 
     /// Width and height (square) of each individual action button.
-    readonly property int messageActionButtonSizePx: 22
+    readonly property int messageActionButtonSizePx: 24
 
     /// Offset from Theme.spacingXS between message action buttons.
     readonly property int messageActionButtonsSpacingDelta: 0
@@ -569,10 +569,10 @@ QtObject {
 
     /// Width and height (square) of the "mark repo done" button in the group
     /// header.
-    readonly property int popoutRepoDoneButtonSizePx: 20
+    readonly property int popoutRepoDoneButtonSizePx: 22
 
     /// Size of the icon inside the "mark repo done" button.
-    readonly property int popoutRepoDoneIconSizePx: 13
+    readonly property int popoutRepoDoneIconSizePx: 15
 
     /// Pixel size of the expand / collapse chevron icon in the group header.
     readonly property int popoutRepoExpandIconSizePx: 18
