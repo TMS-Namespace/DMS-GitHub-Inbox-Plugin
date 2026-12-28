@@ -59,6 +59,7 @@ This plugin uses a **GitHub classic personal access token**, which can be create
 - Unreleased
   - Improvement: GitHub finally fixed their API [`is_done` filter](https://skmtc.dev/github/apis/rest/revisions/2dc97f59b324/changelog). So there is no need anymore for the heuristic analysis of what is done that we had before as a workaround (thanks to [wuzzeb](https://github.com/wuzzeb)).
   - New: Setting for the number of inbox pages to fetch.
+  - Improvement: Optimized popup opening speed.
   - Improvement: Some cosmetic changes.
   - Fix: Adapt to new `Dux v2.2` behavior.
 - v2.0.0 :

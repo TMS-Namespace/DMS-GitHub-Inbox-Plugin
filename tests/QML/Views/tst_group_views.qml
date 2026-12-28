@@ -6,6 +6,31 @@ import QtTest
 TestCase {
     id: testCase
 
+    // Count the group cards whose loader has finished.
+    function builtCards(view) {
+        let built = 0;
+        for (let child of view.children) {
+            if (child.item)
+                built++;
+        }
+        return built;
+    }
+
+    // Single row groups with distinct repository names.
+    function manyGroups(count) {
+        let groups = [];
+        for (let index = 0; index < count; index++)
+            groups.push({
+                repository: "owner/repo" + index,
+                items: [
+                    {
+                        threadId: String(index),
+                        title: "Message"
+                    }
+                ]
+            });
+        return groups;
+    }
     function test_groupLifecycle(data) {
         let component = Qt.createComponent("../../../src/QML/Views/" + data.type + ".qml");
         compare(component.status, Component.Ready, component.errorString());
@@ -53,6 +78,24 @@ TestCase {
                 type: "RepoGroupingGroupView"
             }
         ];
+    }
+
+    // Only first screen cards may delay the popup; the rest follow, and later updates are immediate.
+    function test_groupsBelowFirstScreenAreDeferred() {
+        let component = Qt.createComponent("../../../src/QML/Views/RepoGroupingView.qml");
+        compare(component.status, Component.Ready, component.errorString());
+        let view = createTemporaryObject(component, testCase, {
+            width: 480,
+            showAuthorInfo: false
+        });
+        verify(view);
+        view.groups = manyGroups(30);
+        verify(builtCards(view) > 0);
+        verify(builtCards(view) < 30);
+        tryVerify(() => builtCards(view) === 30);
+        verify(view.initialBuildDone);
+        view.groups = manyGroups(31);
+        compare(builtCards(view), 31);
     }
     // The repository header icon follows the fitted author diameter used by its message cards.
     function test_repositoryHeaderMatchesAuthorAvatars() {

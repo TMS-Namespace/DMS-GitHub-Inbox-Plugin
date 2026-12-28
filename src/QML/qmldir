@@ -50,6 +50,7 @@ SecretStore 1.0 Services/SecretStore.qml
 
 DateGroupingGroupView 1.0 Views/DateGroupingGroupView.qml
 DateGroupingView 1.0 Views/DateGroupingView.qml
+DeferredGroupLoader 1.0 Views/DeferredGroupLoader.qml
 InboxBarPill 1.0 Views/InboxBarPill.qml
 InboxPopoutView 1.0 Views/InboxPopoutView.qml
 InboxPopoutContent 1.0 Views/InboxPopoutContent.qml

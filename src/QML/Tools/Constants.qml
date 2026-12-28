@@ -589,6 +589,10 @@ QtObject {
     /// width, allowing extra whitespace around the panel.
     readonly property real popoutWidthScale: 0.85
 
+    /// Message rows that fill a typical popup. Group cards holding them are
+    /// built before the popup is drawn; the rest are built in later frames.
+    readonly property int popupFirstScreenRowCount: 12
+
     /// When true, log every profiled operation, not only slow ones.
     readonly property bool profileLogAllOperations: isDevMode
 

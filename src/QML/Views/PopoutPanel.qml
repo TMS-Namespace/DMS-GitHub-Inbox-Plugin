@@ -382,9 +382,10 @@ Item {
             RepoGroupingView {
                 authorsByThread: panel.authorsByThread
                 groupingModel: repoGrouping
-                groups: repoGrouping.groups
+                groups: panel.groupingMode === "repo" ? repoGrouping.groups : []
                 height: visible ? implicitHeight : 0
                 isBusy: panel.anyBusy
+                objectName: "repoGroupingView"
                 showAuthorInfo: panel.showAuthorInfo
                 titleLines: panel.titleLines
                 visible: panel.groupingMode === "repo"
@@ -416,9 +417,10 @@ Item {
             DateGroupingView {
                 authorsByThread: panel.authorsByThread
                 groupingModel: dateGrouping
-                groups: dateGrouping.groups
+                groups: panel.groupingMode === "date" ? dateGrouping.groups : []
                 height: visible ? implicitHeight : 0
                 isBusy: panel.anyBusy
+                objectName: "dateGroupingView"
                 showAuthorInfo: panel.showAuthorInfo
                 titleLines: panel.titleLines
                 visible: panel.groupingMode === "date"

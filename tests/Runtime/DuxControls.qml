@@ -189,6 +189,9 @@ ShellRoot {
                 let viewControls = checks.find(settingsGroups, "viewSettingsControls");
                 if (!checks.require(viewControls.children[0].objectName === "titleLinesSetting", "Title rows must be first in View Settings"))
                     return;
+                let hiddenGrouping = checks.find(panel, panel.groupingMode === "date" ? "repoGroupingView" : "dateGroupingView");
+                if (!checks.require(hiddenGrouping && hiddenGrouping.groups.length === 0, "Hidden grouping view received groups"))
+                    return;
                 let selector = checks.find(panel, "readFilterControl");
                 let participation = checks.find(panel, "participationFilterControl");
                 if (!checks.require(selector.parent.x === 0 && Math.abs(participation.parent.x + participation.parent.width - panel.width) < 1, "Desktop filters lost their opposite-edge alignment"))

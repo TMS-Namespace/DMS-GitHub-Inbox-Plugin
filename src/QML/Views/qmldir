@@ -1,5 +1,6 @@
 DateGroupingGroupView 1.0 DateGroupingGroupView.qml
 DateGroupingView 1.0 DateGroupingView.qml
+DeferredGroupLoader 1.0 DeferredGroupLoader.qml
 GitHubIcon 1.0 GitHubIcon.qml
 InboxMessageRow 1.0 InboxMessageRow.qml
 InboxBarPill 1.0 InboxBarPill.qml

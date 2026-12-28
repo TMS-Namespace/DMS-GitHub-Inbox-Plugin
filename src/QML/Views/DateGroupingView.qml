@@ -12,6 +12,8 @@ Column {
     property var authorsByThread: ({})
     property var groupingModel: null
     property var groups: []
+    // Deferring applies to the first build only; later updates stay synchronous to keep the scroll position.
+    property bool initialBuildDone: false
     property bool isBusy: false
     property bool showAuthorInfo: true
     property int titleLines: GitHubConstants.defaultTitleLines
@@ -40,40 +42,53 @@ Column {
     Repeater {
         model: view.groups
 
-        delegate: DateGroupingGroupView {
-            required property var modelData
+        delegate: DeferredGroupLoader {
+            id: groupLoader
 
-            authorsByThread: view.authorsByThread
-            expanded: view.isGroupExpanded(modelData.key)
-            groupData: modelData
-            isBusy: view.isBusy
-            showAuthorInfo: view.showAuthorInfo
-            titleLines: view.titleLines
+            groups: view.groups
+            initialBuildDone: view.initialBuildDone
             width: view.width
 
-            onClosePopout: view.closePopout()
-            onMarkGroupDone: function (items) {
-                view.markGroupDone(items);
+            sourceComponent: Component {
+                DateGroupingGroupView {
+                    authorsByThread: view.authorsByThread
+                    expanded: view.isGroupExpanded(groupLoader.modelData.key)
+                    groupData: groupLoader.modelData
+                    isBusy: view.isBusy
+                    showAuthorInfo: view.showAuthorInfo
+                    titleLines: view.titleLines
+                    width: groupLoader.width
+
+                    onClosePopout: view.closePopout()
+                    onMarkGroupDone: function (items) {
+                        view.markGroupDone(items);
+                    }
+                    onMarkGroupRead: function (items) {
+                        view.markGroupRead(items);
+                    }
+                    onMarkThreadDone: function (threadId) {
+                        view.markThreadDone(threadId);
+                    }
+                    onMarkThreadRead: function (threadId) {
+                        view.markThreadRead(threadId);
+                    }
+                    onMarkThreadReadAfterOpen: function (threadId) {
+                        view.markThreadReadAfterOpen(threadId);
+                    }
+                    onMarkThreadUnread: function (threadId) {
+                        view.markThreadUnread(threadId);
+                    }
+                    onRequestThreadAuthors: function (threadId, subjectApiUrl, subjectType) {
+                        view.requestThreadAuthors(threadId, subjectApiUrl, subjectType);
+                    }
+                    onToggleExpanded: view.toggleGroup(groupLoader.modelData.key)
+                }
             }
-            onMarkGroupRead: function (items) {
-                view.markGroupRead(items);
+
+            onLoaded: {
+                if (index === view.groups.length - 1)
+                    view.initialBuildDone = true;
             }
-            onMarkThreadDone: function (threadId) {
-                view.markThreadDone(threadId);
-            }
-            onMarkThreadRead: function (threadId) {
-                view.markThreadRead(threadId);
-            }
-            onMarkThreadReadAfterOpen: function (threadId) {
-                view.markThreadReadAfterOpen(threadId);
-            }
-            onMarkThreadUnread: function (threadId) {
-                view.markThreadUnread(threadId);
-            }
-            onRequestThreadAuthors: function (threadId, subjectApiUrl, subjectType) {
-                view.requestThreadAuthors(threadId, subjectApiUrl, subjectType);
-            }
-            onToggleExpanded: view.toggleGroup(modelData.key)
         }
     }
 }
