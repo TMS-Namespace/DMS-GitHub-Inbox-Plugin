@@ -66,6 +66,8 @@ Column {
         id: slider
 
         objectName: "settingsSlider"
+        // Arrow up and down belong to page navigation, as with the sliders of Dux settings.
+        upDownKeysStep: false
         wheelEnabled: false
         width: parent.width
 

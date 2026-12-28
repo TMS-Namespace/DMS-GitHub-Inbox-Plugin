@@ -161,6 +161,7 @@ TestCase {
         let setting = findChild(page, "fetchPageLimitSetting");
         let label = findChild(setting, "settingsSliderValue");
         compare(label.text, "1 page");
+        compare(findChild(setting, "settingsSlider").upDownKeysStep, false);
         compare(fakePluginService.writes.length, 0);
 
         chooseSliderValue(setting, 7);

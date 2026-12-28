@@ -10,7 +10,8 @@ Loader {
     property var groups: []
     required property int index
     property bool initialBuildDone: false
+    property var isExpanded: null
     required property var modelData
 
-    asynchronous: !initialBuildDone && !GroupLoading.isOnFirstScreen(groups, index, GitHubConstants.popupFirstScreenRowCount)
+    asynchronous: !initialBuildDone && !GroupLoading.isOnFirstScreen(groups, index, GitHubConstants.popupFirstScreenRowCount, isExpanded)
 }

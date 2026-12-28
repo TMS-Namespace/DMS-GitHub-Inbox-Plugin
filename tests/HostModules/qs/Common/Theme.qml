@@ -22,6 +22,7 @@ QtObject {
     readonly property color outlineMedium: "#666a73"
     readonly property color outlineVariant: "#555963"
     readonly property color primary: "#5267d9"
+    property bool reduceMotion: false
     readonly property int spacingL: 16
     readonly property int spacingM: 12
     readonly property int spacingS: 8

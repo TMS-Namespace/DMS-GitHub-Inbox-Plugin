@@ -3,6 +3,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import "../../JS/Helpers/GroupLoading.js" as GroupLoading
 import ".."
 import qs.Common
 
@@ -27,6 +28,11 @@ Column {
     signal markThreadUnread(string threadId)
     signal requestThreadAuthors(string threadId, string subjectApiUrl, string subjectType)
 
+    // Stop deferring once no card is left to load; a card turned synchronous would block until built.
+    function finishInitialBuild() {
+        if (GroupLoading.isEveryGroupLoaded(cards))
+            initialBuildDone = true;
+    }
     // Honor an explicit group choice before falling back to the default.
     function isGroupExpanded(groupKey) {
         return groupingModel ? groupingModel.isGroupExpanded(groupKey) : true;
@@ -40,6 +46,8 @@ Column {
     spacing: Theme.spacingS
 
     Repeater {
+        id: cards
+
         model: view.groups
 
         delegate: DeferredGroupLoader {
@@ -47,6 +55,9 @@ Column {
 
             groups: view.groups
             initialBuildDone: view.initialBuildDone
+            isExpanded: function (group) {
+                return view.isGroupExpanded(group.key);
+            }
             width: view.width
 
             sourceComponent: Component {
@@ -85,10 +96,8 @@ Column {
                 }
             }
 
-            onLoaded: {
-                if (index === view.groups.length - 1)
-                    view.initialBuildDone = true;
-            }
+            // Cards load in no particular order, so look at all of them once the current batch exists.
+            onLoaded: Qt.callLater(view.finishInitialBuild)
         }
     }
 }

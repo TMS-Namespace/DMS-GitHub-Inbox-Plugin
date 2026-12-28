@@ -23,7 +23,7 @@ DActionButton {
     radius: width / 2
 
     onHoveredChanged: {
-        if (hovered && enabled)
+        if (hovered && enabled && !Theme.reduceMotion)
             spin.restart();
     }
 
