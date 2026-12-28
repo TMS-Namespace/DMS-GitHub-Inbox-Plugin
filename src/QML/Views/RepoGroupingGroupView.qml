@@ -188,13 +188,11 @@ Rectangle {
                 }
             }
         }
-        Column {
+        CollapsibleGroupBody {
             id: repoItems
 
-            clip: true
-            height: visible ? implicitHeight : 0
-            spacing: Theme.spacingXS
-            visible: groupCard.expanded
+            expanded: groupCard.expanded
+            objectName: "groupBody"
             width: parent.width
 
             Repeater {

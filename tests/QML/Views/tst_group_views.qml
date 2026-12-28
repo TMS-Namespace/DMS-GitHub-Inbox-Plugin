@@ -31,6 +31,39 @@ TestCase {
             });
         return groups;
     }
+
+    // Opening and closing is animated; a card that starts open is shown at full height at once.
+    function test_groupBodyAnimatesOnToggle() {
+        let component = Qt.createComponent("../../../src/QML/Views/RepoGroupingGroupView.qml");
+        compare(component.status, Component.Ready, component.errorString());
+        let group = createTemporaryObject(component, testCase, {
+            width: 480,
+            expanded: true,
+            showAuthorInfo: false,
+            groupData: {
+                repository: "owner/repo",
+                items: [
+                    {
+                        threadId: "one",
+                        title: "Message"
+                    }
+                ]
+            }
+        });
+        verify(group);
+        let body = findChild(group, "groupBody");
+        verify(body);
+        compare(body.openFraction, 1);
+        tryVerify(() => body.height > 0);
+        group.expanded = false;
+        verify(body.openFraction > 0);
+        verify(body.height > 0);
+        tryCompare(body, "openFraction", 0);
+        compare(body.height, 0);
+        group.expanded = true;
+        verify(body.openFraction < 1);
+        tryCompare(body, "openFraction", 1);
+    }
     function test_groupLifecycle(data) {
         let component = Qt.createComponent("../../../src/QML/Views/" + data.type + ".qml");
         compare(component.status, Component.Ready, component.errorString());

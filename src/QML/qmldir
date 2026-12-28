@@ -48,6 +48,7 @@ RepoGroupingModel 1.0 Tools/RepoGroupingModel.qml
 ResourceRepository 1.0 Services/ResourceRepository.qml
 SecretStore 1.0 Services/SecretStore.qml
 
+CollapsibleGroupBody 1.0 Views/CollapsibleGroupBody.qml
 DateGroupingGroupView 1.0 Views/DateGroupingGroupView.qml
 DateGroupingView 1.0 Views/DateGroupingView.qml
 DeferredGroupLoader 1.0 Views/DeferredGroupLoader.qml

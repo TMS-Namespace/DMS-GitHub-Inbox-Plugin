@@ -7,6 +7,12 @@ import QtQuick
 QtObject {
     readonly property int cornerRadius: 8
     readonly property color error: "#cf6679"
+    readonly property var expressiveCurves: ({
+            expressiveDefaultSpatial: [0.38, 1.21, 0.22, 1, 1, 1]
+        })
+    readonly property var expressiveDurations: ({
+            expressiveDefaultSpatial: 500
+        })
     readonly property int fontSizeLarge: 18
     readonly property int fontSizeMedium: 14
     readonly property int fontSizeSmall: 12
