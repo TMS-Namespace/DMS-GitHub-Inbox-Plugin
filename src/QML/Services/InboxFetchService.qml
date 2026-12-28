@@ -10,18 +10,17 @@ Item {
 
     property bool activeFetchWasManual: false
     readonly property bool isLoading: worker.isLoading
-    readonly property bool lastFetchWasComplete: worker.lastFetchWasComplete
+    property int maxPages: GitHubConstants.defaultFetchPageLimit
     property bool parserWorkerEnabled: true
     property var pendingMessages: []
     property int pendingUnreadCount: 0
     property var providerApi: null
-    property real targetOldestVisibleUpdatedAtMs: 0
     property string token: ""
 
     signal authorResultReceived(var message)
     signal fetchBegan(int totalCount, int unreadCount)
     signal fetchFailed(string errorMessage, bool wasManual)
-    signal fetchResultReady(var items, int unreadCount, bool complete)
+    signal fetchResultReady(var items, int unreadCount)
 
     // Invalidate pending generations so obsolete responses cannot enter current state.
     function cancel() {
@@ -44,21 +43,21 @@ Item {
         worker.sendWorkerMessage(message);
     }
     // Deliver one complete buffered result and clear its transient request state.
-    function takePendingResult(complete) {
+    function takePendingResult() {
         let items = pendingMessages;
         let unread = pendingUnreadCount;
         pendingMessages = [];
         pendingUnreadCount = 0;
         activeFetchWasManual = false;
-        fetchResultReady(items, unread, complete);
+        fetchResultReady(items, unread);
     }
 
     InboxBackgroundWorker {
         id: worker
 
+        maxPages: service.maxPages
         parserWorkerEnabled: service.parserWorkerEnabled
         providerApi: service.providerApi
-        targetOldestVisibleUpdatedAtMs: service.targetOldestVisibleUpdatedAtMs
         token: service.token
 
         onAuthorResultReceived: function (message) {
@@ -75,12 +74,12 @@ Item {
                 nextMessages.push(chunk[index]);
             service.pendingMessages = nextMessages;
             if (isLast)
-                service.takePendingResult(worker.lastFetchWasComplete);
+                service.takePendingResult();
         }
         onFetchComplete: function (items, unreadCount) {
             service.pendingUnreadCount = unreadCount;
             service.pendingMessages = items || [];
-            service.takePendingResult(worker.lastFetchWasComplete);
+            service.takePendingResult();
         }
         onFetchError: function (errorMessage) {
             let wasManual = service.activeFetchWasManual;

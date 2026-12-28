@@ -91,7 +91,7 @@ TestCase {
             compare(input.text, "  ghp_" + "a".repeat(36) + "  ");
             compare(status.text, "");
             input.editingFinished();
-            compare(input.text, "ghp_" + "a".repeat(36));
+            tryCompare(input, "text", "ghp_" + "a".repeat(36));
             compare(page.displayedTokenValidationError, "");
             compare(input.isError, false);
             page.destroy();

@@ -1,14 +1,11 @@
-// InboxOperationState.qml - owns optimistic read/Done snapshots and confirmed Done state.
+// InboxOperationState.qml - owns optimistic read and Done snapshots while their requests are pending.
 
 import QtQuick
 import "../../JS/Helpers/InboxOperationRules.js" as InboxOperationRules
-import "../../JS/Storage/CacheSerialization.js" as CacheSerialization
 
 QtObject {
     id: state
 
-    property var doneThreadState: ({})
-    readonly property var effectiveDoneThreadState: _mergeDoneStates(doneThreadState, pendingDoneThreadState)
     property var pendingDoneMessagesByThread: ({})
     property var pendingDoneThreadState: ({})
     property var pendingReadMessagesByThread: ({})
@@ -20,7 +17,7 @@ QtObject {
         let ids = threadIds || [];
         for (let index = 0; index < ids.length; index++) {
             let threadId = ids[index];
-            if (!threadId || doneThreadState[threadId] || pendingCopy[threadId])
+            if (!threadId || pendingCopy[threadId])
                 continue;
             pendingCopy[threadId] = true;
             changed = true;
@@ -45,36 +42,11 @@ QtObject {
         return copy;
     }
 
-    // Record the Done source, message activity timestamp and local save time.
-    function _doneStateEntryForThread(threadId, source, item) {
-        let pendingMessage = item || pendingDoneMessagesByThread[threadId] || ({});
-        return {
-            source: String(source || "local"),
-            updatedAt: pendingMessage.updatedAt || "",
-            savedAt: Date.now()
-        };
-    }
-
     // Return a message copy with its unread flag cleared.
     function _markAsReadItem(item) {
         let copy = _cloneItem(item);
         copy.unread = false;
         return copy;
-    }
-
-    // Overlay pending Done IDs on confirmed Done records for immediate hiding.
-    function _mergeDoneStates(confirmed, pending) {
-        let merged = _cloneMap(confirmed || ({}));
-        for (let key in pending) {
-            if (pending[key])
-                merged[key] = true;
-        }
-        return merged;
-    }
-
-    // Convert restored Done records through the shared cache-format migration.
-    function _normalizeDoneThreadState(source) {
-        return CacheSerialization.normalizeDoneThreadState(source);
     }
 
     // Forget a saved rollback copy after the thread's Done request settles.
@@ -224,14 +196,11 @@ QtObject {
 
     /// Apply operation result to a messages list and return updated state.
     function applyResult(actionType, threadId, repositoryFullName, messages, threadIds) {
-        let doneCopy = _cloneMap(doneThreadState);
         let pendingCopy = _cloneMap(pendingDoneThreadState);
 
         if (actionType === "thread_done_sync") {
             if (threadId) {
-                doneCopy[threadId] = _doneStateEntryForThread(threadId, "local");
                 delete pendingCopy[threadId];
-                doneThreadState = doneCopy;
                 pendingDoneThreadState = pendingCopy;
                 _removePendingDoneMessage(threadId);
             }
@@ -268,70 +237,10 @@ QtObject {
         return InboxOperationRules.applyMessageAction(actionType, threadId, repositoryFullName, messages, threadIds);
     }
 
-    // Inferred Done entries reopen whenever returned; locally marked entries reopen on newer activity.
-    // GitHub's list response does not expose a Done flag:
-    // https://docs.github.com/en/rest/activity/notifications#list-notifications-for-the-authenticated-user
-    function clearReturnedDoneThreadState(messages) {
-        let next = InboxOperationRules.reconcileReturnedDone(doneThreadState, messages);
-        if (next !== doneThreadState)
-            doneThreadState = next;
-    }
-
-    // Store local Done records with the supplied source and clear matching pending state.
-    function markMessagesLocallyDone(messages, source) {
-        let doneCopy = _cloneMap(doneThreadState);
-        let pendingCopy = _cloneMap(pendingDoneThreadState);
-        let changed = false;
-        let items = messages || [];
-        let stateSource = String(source || "local");
-        for (let index = 0; index < items.length; index++) {
-            let item = items[index] || ({});
-            let threadId = String(item.threadId || "").trim();
-            if (!threadId || doneCopy[threadId])
-                continue;
-            doneCopy[threadId] = _doneStateEntryForThread(threadId, stateSource, item);
-            delete pendingCopy[threadId];
-            _removePendingDoneMessage(threadId);
-            changed = true;
-        }
-        if (!changed)
-            return;
-        doneThreadState = doneCopy;
-        pendingDoneThreadState = pendingCopy;
-    }
-
-    // Create local Done records from thread IDs when no message details are supplied.
-    function markThreadIdsLocallyDone(threadIds, source) {
-        let messages = [];
-        let ids = threadIds || [];
-        for (let idIndex = 0; idIndex < ids.length; idIndex++)
-            messages.push({
-                threadId: ids[idIndex]
-            });
-        markMessagesLocallyDone(messages, source);
-    }
-
-    // Remove Done records older than the retention cutoff, preserving records with unknown dates.
-    function pruneDoneThreadState(retentionMs) {
-        let maxAge = Math.max(0, parseInt(retentionMs || 0));
-        if (maxAge <= 0)
-            return;
-        let next = InboxOperationRules.pruneDoneState(doneThreadState, Date.now() - maxAge);
-        if (next !== doneThreadState)
-            doneThreadState = next;
-    }
-
-    // Clear rollback snapshots and optionally retain confirmed Done entries.
-    function reset(clearDoneState) {
+    // Clear pending Done IDs and rollback snapshots.
+    function reset() {
         pendingDoneThreadState = ({});
         pendingDoneMessagesByThread = ({});
         pendingReadMessagesByThread = ({});
-        if (clearDoneState === undefined || clearDoneState)
-            doneThreadState = ({});
-    }
-
-    // Restore confirmed Done records through the shared format migration.
-    function setDoneThreadState(state) {
-        doneThreadState = _normalizeDoneThreadState(state);
     }
 }

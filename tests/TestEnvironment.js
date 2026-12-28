@@ -5,6 +5,7 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { findDmsSource } = require("../audit/FindDmsSource");
 
 // Keep the real Qt runtime while replacing commands that would reach credentials, the network or the desktop.
 function createTestEnvironment() {
@@ -31,8 +32,7 @@ function createTestEnvironment() {
             ],
             authorsByThread: { 42: [{ login: "good", avatarUrl: "https://example.invalid/remote.png" }] },
             authorFetchedAt: {},
-            avatarMap: { good: { localFile: "good.png" }, bad: { localFile: "bad.png" } },
-            doneThreadState: {}
+            avatarMap: { good: { localFile: "good.png" }, bad: { localFile: "bad.png" } }
         })
     );
     fs.writeFileSync(
@@ -61,7 +61,7 @@ function createTestEnvironment() {
     // Exercise real shared widgets separately; keep deterministic host-service doubles around them.
     const duxRoot = path.join(directory, "dux");
     fs.mkdirSync(duxRoot);
-    const hostRoot = process.env.DMS_SOURCE_ROOT || "/usr/share/quickshell/dms";
+    const hostRoot = findDmsSource();
     fs.symlinkSync(path.join(hostRoot, "DCommon"), path.join(duxRoot, "DCommon"), "dir");
     for (const name of ["Common", "Modules", "Services"])
         fs.symlinkSync(path.resolve(__dirname, "HostModules/qs", name), path.join(duxRoot, name), "dir");
@@ -87,6 +87,10 @@ if [ "$GITHUB_INBOX_TEST_MUTATIONS" = 1 ]; then
     esac
   done
   case "$request_url" in
+    'https://api.github.com/notifications?per_page=50&all=true&is_done=false&page=1')
+      printf '%s' '[{"id":"42","unread":true,"updated_at":"2026-10-24T10:00:00Z","subject":{"title":"Unread inbox thread"}},{"id":"43","unread":false,"updated_at":"2026-10-23T10:00:00Z","subject":{"title":"Read inbox thread"}}]';;
+    'https://api.github.com/notifications?per_page=50&all=true&is_done=false&participating=true&page=1')
+      printf '%s' '[{"id":"43","unread":false,"subject":{"title":"Read inbox thread"}}]';;
     https://api.github.com/notifications/threads/101|https://api.github.com/notifications/threads/102) printf 204; exit 0;;
     https://api.github.com/notifications/threads/103) printf 403; exit 0;;
     https://api.github.com/repos/owner/repo/pulls/42)
@@ -128,7 +132,9 @@ exit 99
             GITHUB_INBOX_BLOCKED_REQUESTS: blockedRequestsPath,
             QT_QPA_PLATFORM: "offscreen",
             QT_QPA_PLATFORMTHEME: "generic",
-            QT_FATAL_WARNINGS: "0"
+            QT_FATAL_WARNINGS: "0",
+            // The runner matches the one allowed Qt warning by its exact text, without colour codes.
+            NO_COLOR: "1"
         },
         // Unexpected process-level network requests are reported as test failures after Qt exits.
         blockedRequests() {

@@ -21,19 +21,7 @@ TestCase {
         compare(payload.version, 0);
         compare(payload.lastFetched, 0);
         compare(payload.notifications.length, 0);
-        compare(Object.keys(payload.doneThreadState).length, 0);
         payload.destroy();
-    }
-    function test_doneThreadStateIsADataHolder() {
-        let state = createContract("../../../src/QML/Contracts/DoneThreadState.qml");
-        compare(Object.keys(state.threadIds).length, 0);
-        state.threadIds = {
-            "thread-a": {
-                source: "local"
-            }
-        };
-        compare(state.threadIds["thread-a"].source, "local");
-        state.destroy();
     }
     function test_inboxMessageHasTypedDefaults() {
         let message = createContract("../../../src/QML/Contracts/InboxMessage.qml");

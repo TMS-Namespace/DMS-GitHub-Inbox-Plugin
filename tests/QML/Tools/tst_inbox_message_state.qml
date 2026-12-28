@@ -6,28 +6,6 @@ import "../../../src/QML/Services"
 import "../../../src/QML/Tools"
 
 TestCase {
-    function test_doneInferenceOnlyUsesCoveredTimeWindow() {
-        let previous = [
-            {
-                threadId: "newer",
-                updatedAtMs: 300
-            },
-            {
-                threadId: "older",
-                updatedAtMs: 100
-            }
-        ];
-        let incoming = [
-            {
-                threadId: "boundary",
-                updatedAtMs: 200
-            }
-        ];
-        let inferred = messageState.inferDoneMessagesFromRefresh(previous, incoming, ({}));
-
-        compare(inferred.length, 1);
-        compare(inferred[0].threadId, "newer");
-    }
     function test_messageEquivalenceIncludesVisibleFields() {
         let original = {
             threadId: "one",
@@ -71,45 +49,47 @@ TestCase {
 
         compare(visible.length, 1);
         compare(messageState.oldestMessageUpdatedAtMs(messages), 100);
-        compare(messageState.latestMessageUpdatedAtMs(messages), 400);
     }
-    function test_newMessageDetectionUsesUpdatedAtAndSkipsDone() {
-        let baseline = Date.parse("2026-10-22T10:00:00Z");
-        let messages = [
+    // Threads sliding into the page window are older than the cache and must not notify.
+    function test_newMessageDetectionComparesWithCache() {
+        let cached = [
+            {
+                threadId: "updated",
+                unread: false,
+                updatedAtMs: 300
+            },
+            {
+                threadId: "unchanged",
+                unread: true,
+                updatedAtMs: 200
+            }
+        ];
+        let fetched = [
             {
                 threadId: "new",
                 unread: true,
-                updatedAt: "2026-10-23T10:00:00Z"
+                updatedAtMs: 250
             },
             {
-                threadId: "old",
+                threadId: "updated",
                 unread: true,
-                updatedAt: "2026-10-22T09:00:00Z"
+                updatedAtMs: 400
             },
+            cached[1],
             {
-                threadId: "done",
+                threadId: "slidIn",
                 unread: true,
-                updatedAt: "2026-10-23T11:00:00Z"
+                updatedAtMs: 100
             },
             {
                 threadId: "read",
                 unread: false,
-                updatedAt: "2026-10-23T12:00:00Z"
+                updatedAtMs: 500
             }
         ];
 
-        notifications.setBaseline([
-            {
-                threadId: "baseline",
-                updatedAtMs: baseline
-            }
-        ]);
-        let result = notifications.detectNewMessages(messages, ({
-                done: true
-            }));
-
-        compare(result.length, 1);
-        compare(result[0].threadId, "new");
+        compare(notifications.detectNewMessages(cached, fetched).map(item => item.threadId), ["new", "updated"]);
+        compare(notifications.detectNewMessages([], fetched).length, 0);
     }
     function test_notificationCommandUsesTitlesForTwoAndGenericForMore() {
         let two = notifications.messageNotificationCommand([
@@ -146,35 +126,6 @@ TestCase {
         verify(manyBody.indexOf("New GitHub messages") === 0);
         verify(manyBody.indexOf("owner/one, owner/two") >= 0);
         verify(manyBody.indexOf("One") < 0);
-    }
-    // A capped refresh must neither erase older cache entries nor duplicate returned threads.
-    function test_refreshRetainsUncoveredCache() {
-        let previous = [
-            {
-                threadId: "recentMissing",
-                updatedAtMs: 300
-            },
-            {
-                threadId: "boundary",
-                updatedAtMs: 200
-            },
-            {
-                threadId: "old",
-                updatedAtMs: 100
-            }
-        ];
-        let incoming = [
-            {
-                threadId: "boundary",
-                updatedAtMs: 200
-            }
-        ];
-        let covered = messageState.retainUncoveredMessages(previous, incoming, true);
-        compare(covered.map(item => item.threadId), ["boundary", "old"]);
-        let partial = messageState.retainUncoveredMessages(previous, incoming, false);
-        compare(partial.map(item => item.threadId), ["recentMissing", "boundary", "old"]);
-        compare(messageState.retainUncoveredMessages(previous, [], false).length, 3);
-        compare(messageState.retainUncoveredMessages(previous, [], true).length, 0);
     }
 
     name: "InboxMessageState"

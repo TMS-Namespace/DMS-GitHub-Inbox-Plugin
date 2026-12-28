@@ -16,11 +16,6 @@ function decodePayload(value, expectedVersion) {
     return _format.decodePayload(value, expectedVersion);
 }
 
-// Convert supported Done-state records into the current thread-keyed map.
-function normalizeDoneThreadState(value) {
-    return _format.normalizeDoneThreadState(value);
-}
-
 // Resolve an avatar record to a local URL through the shared filename checks.
 function avatarLocalUrl(value, cacheDir, avatarSubdirectory) {
     return _format.avatarLocalUrl(value, cacheDir, avatarSubdirectory);

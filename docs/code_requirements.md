@@ -31,6 +31,7 @@ failed, not what any one plugin does.
 - JavaScript modules never touch UI, QML types or logging; they take plain data and return plain data.
 - JavaScript modules should preferably be stateless. Use `.pragma library`; classes and per-instance data are allowed.
   Shared queues, timers, caches, and observable application state belong to QML objects.
+- Avoid mixing languages: A QML file shall contain pure QML, similarly for JS. However, this covers other languages, like Bash etc.. that should be in separate dedicated files.
 
 ## 2. Layers and folders
 
@@ -76,7 +77,10 @@ failed, not what any one plugin does.
   work itself.
 - A facade is the **only** door to its resource. The rest of the code never reaches around it to the underlying
   JavaScript API. Enforce this with an audit test.
+- The facade rule applies inside an integration. The boundary between the host code and each integration is in section 6.
 - A broken component is recorded and reported (a load error list); it never prevents the others from working.
+- Dux global memory (`getGlobalVar` / `setGlobalVar`) is not used for shared state or for signals between surfaces. Use a
+  shared singleton service instead. Global memory is allowed only with a rigid justification written next to the call.
 
 ## 5. Data formats and migration
 
@@ -91,6 +95,20 @@ failed, not what any one plugin does.
 
 - Each integration is a folder with **declared properties as plain data** (names, URLs, rules, limits) and an **API
   module** (build requests, read answers) plus its constants.
+- **Integration boundary.** An integration is self-contained. Everything outside its folder is the host code. The rules are:
+  - The host may use an integration only through the exports of its `Integration/` folder (its entry points).
+    Nothing else inside the integration folder is public, and the host never imports it.
+  - An integration may import only its own folder and the shared tools (the shared contracts and helpers). It never
+    imports host code or another integration.
+  - An automated architecture check enforces both directions and runs in lint.
+- **Entry point contract.** Each entry point extends an abstract base type from the shared contracts and overrides
+  every method the base declares. A method that is not overridden throws a missing-method error. The QML entry point
+  extends the matching abstract QML type and supplies the components the host instantiates.
+- **Descriptor contract.** An integration declares its labels, placeholders, field kinds, comparison rules and
+  dependent-field rules as plain data. The host reads that data only through the descriptor schema in the shared
+  contracts, which checks the shape before use.
+- **Registry.** The host lists integrations in one registry. Adding an integration means one folder with its entry
+  points, one identifier in the type enumeration, and one registry entry. No other host file changes.
 - Provider API classes extend `src/JS/Contracts/ProviderApi.js`; declarations extend `src/JS/Contracts/ProviderProperties.js`.
   Both modules export `create()`. Override every required API method; optional hooks have inherited defaults.
 - Lint checks every provider's inheritance, required overrides, method signatures, property names and property types
@@ -196,13 +214,14 @@ tests the real providers and requires network access.
 The suite also launches an isolated `qs` configuration for native Process and WorkerScript integration checks.
 This is required on builds that statically link Quickshell's plugins into its executable. Credential, network and
 desktop-notification commands remain deterministic substitutes, and generated cache/config directories are removed
-afterwards. The native checks compare main-thread and worker parsing, legacy-cache migration, typed error transport,
+afterwards. The native checks compare main-thread and worker parsing, older-cache loading, typed error transport,
 and token store/lookup/removal through actual process stdin/stdout.
 
 The suite also opens an offscreen window using the installed Dux shared widgets, not the UI doubles.
 It verifies attached scrollbar synchronization and resizing, controlled selector events, disabled actions,
 group membership, cache-command routing, multiline tooltip text, and narrow filter layouts. No screenshots
-are captured or stored. Set `DMS_SOURCE_ROOT` if the installed shell sources are not in `/usr/share/quickshell/dms`.
+are captured or stored. The shell sources are taken from `/usr/share/quickshell/dms`, or from the copy a running
+Dux shell unpacks under `$XDG_RUNTIME_DIR/dms-shell`. Set `DMS_SOURCE_ROOT` to use another location.
 
 Some Qt builds emit `QObject::connect(QJSEngine, QtObject): invalid nullptr parameter` when starting multiple workers.
 The native test runner allows that exact engine diagnostic only if a separate pair of plain echo workers reproduces
@@ -227,3 +246,12 @@ syntax, but does not yet check for issues such as undefined names or unused vari
 - Ask before assuming when a choice changes behaviour; otherwise pick the conventional default and say so.
 - When a rule changes, update the tests, the audits, the documentation and the changelog together.
 - Report what changed and what was not verified, plainly.
+
+## 13. Follow Dux Shell Plugin Developments Guidance
+
+That can be found at below address:
+
+- [https://duxlabs.dev/docs/dms/plugins-overview](https://duxlabs.dev/docs/dms/plugins-overview)
+- [https://duxlabs.dev/docs/dms/plugin-development](https://duxlabs.dev/docs/dms/plugin-development)
+- [https://github.com/TMS-Namespace/dms-plugin-registry/blob/master/CONTRIBUTING.md#contributing-a-plugin](https://github.com/TMS-Namespace/dms-plugin-registry/blob/master/CONTRIBUTING.md#contributing-a-plugin)
+- [https://duxlabs.dev/docs/contributing-registry](https://duxlabs.dev/docs/contributing-registry)

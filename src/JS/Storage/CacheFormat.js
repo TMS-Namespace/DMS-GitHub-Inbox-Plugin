@@ -13,12 +13,11 @@ function createFormat(errorContract) {
             notifications: [],
             authorsByThread: {},
             authorFetchedAt: {},
-            avatarMap: {},
-            doneThreadState: {}
+            avatarMap: {}
         };
     }
 
-    // Read a current-format cache and run the done-state migration before exposure.
+    // Read a current-format cache into its declared fields.
     function decodePayload(value, expectedVersion) {
         validatePayload(value, expectedVersion);
         var payload = emptyPayload();
@@ -31,7 +30,6 @@ function createFormat(errorContract) {
         payload.authorsByThread = value.authorsByThread || {};
         payload.authorFetchedAt = value.authorFetchedAt || {};
         payload.avatarMap = value.avatarMap || {};
-        payload.doneThreadState = normalizeDoneThreadState(value.doneThreadState);
         return payload;
     }
 
@@ -61,10 +59,8 @@ function createFormat(errorContract) {
                 !notification.threadId
             )
                 invalid("The saved cache contains an invalid notification record.");
-        for (let name of ["authorsByThread", "authorFetchedAt", "avatarMap", "doneThreadState"]) {
+        for (let name of ["authorsByThread", "authorFetchedAt", "avatarMap"]) {
             let value = payload[name];
-            // Legacy Done lists are migrated below, before any runtime component receives them.
-            if (name === "doneThreadState" && Array.isArray(value)) continue;
             if (!value || typeof value !== "object" || Array.isArray(value))
                 invalid("The saved cache field " + name + " is invalid.");
         }
@@ -85,33 +81,6 @@ function createFormat(errorContract) {
     // Keep filename validation identical in persisted-data checks and local URL resolution.
     function isAvatarFileName(value) {
         return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\[bot\])?\.png$/.test(value);
-    }
-
-    // Convert supported legacy done-state shapes into the current map format.
-    function normalizeDoneThreadState(value) {
-        var result = {};
-        if (!value) return result;
-
-        if (Array.isArray(value)) {
-            for (var index = 0; index < value.length; index++) {
-                var arrayId = String(value[index] || "").trim();
-                if (arrayId) result[arrayId] = { source: "local", updatedAt: "", savedAt: 0 };
-            }
-            return result;
-        }
-
-        if (typeof value !== "object") return result;
-        for (var key in value) {
-            var threadId = String(key || "").trim();
-            var entry = value[key];
-            if (!threadId || !entry || typeof entry !== "object" || Array.isArray(entry)) continue;
-            result[threadId] = {
-                source: String(entry.source || "local"),
-                updatedAt: String(entry.updatedAt || ""),
-                savedAt: entry.savedAt || 0
-            };
-        }
-        return result;
     }
 
     // Resolve an avatar cache record to the URL used by QML images.
@@ -139,15 +108,13 @@ function createFormat(errorContract) {
             notifications: value.notifications || [],
             authorsByThread: value.authorsByThread || {},
             authorFetchedAt: value.authorFetchedAt || {},
-            avatarMap: value.avatarMap || {},
-            doneThreadState: normalizeDoneThreadState(value.doneThreadState)
+            avatarMap: value.avatarMap || {}
         };
     }
 
     return {
         emptyPayload,
         decodePayload,
-        normalizeDoneThreadState,
         avatarLocalUrl,
         serializePayload,
         validatePayload,

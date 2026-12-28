@@ -102,7 +102,6 @@ Item {
             messages: diskCache.cachedMessages || [],
             authorsByThread: diskCache.cachedAuthorsByThread || ({}),
             authorFetchedAt: diskCache.cachedAuthorFetchedAt || ({}),
-            doneThreadState: diskCache.cachedDoneThreadState || ({}),
             timestamp: diskCache.cachedTimestamp || 0,
             pollIntervalMs: diskCache.cachedPollIntervalMs
         };
@@ -208,10 +207,6 @@ Item {
     // Stage only changed thread author lists through the disk-cache owner.
     function updateChangedAuthors(changedAuthorsByThread) {
         diskCache.updateChangedAuthors(changedAuthorsByThread);
-    }
-    // Persist the normalized Done-state map through the disk-cache owner.
-    function updateDoneThreadState(state) {
-        diskCache.updateDoneThreadState(state);
     }
 
     // -- Persistence ----------------------------------------------------------

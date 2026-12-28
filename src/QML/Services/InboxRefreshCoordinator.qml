@@ -61,7 +61,7 @@ Item {
         fetchService.cancel();
         authorWorker.resetState();
         cacheCoordinator.resetAvatarDownloads();
-        operations.resetState(false);
+        operations.resetState();
         enrichmentService.cancelBackgroundEnrichment();
         enrichmentService.cancelPendingScans();
         refreshBusySinceMs = 0;

@@ -17,7 +17,7 @@ function create() {
         messagesPerPage: 0,
         minPollIntervalSeconds: 0,
         defaultPollIntervalSeconds: 0,
-        firstRunPageLimit: 0,
+        defaultPageLimit: 0,
         maximumPageLimit: 0,
         maximumConcurrentRequests: 0,
         http2RetryCount: 0,
@@ -64,7 +64,7 @@ function validate(properties) {
         "messagesPerPage",
         "minPollIntervalSeconds",
         "defaultPollIntervalSeconds",
-        "firstRunPageLimit",
+        "defaultPageLimit",
         "maximumPageLimit",
         "maximumConcurrentRequests",
         "http2RetryDelayBaseSeconds",
@@ -93,7 +93,7 @@ function validate(properties) {
 
     if (properties.defaultPollIntervalSeconds < properties.minPollIntervalSeconds)
         errors.push("The default poll interval cannot be below the provider minimum.");
-    if (properties.firstRunPageLimit > properties.maximumPageLimit)
-        errors.push("The first-run page limit cannot exceed the provider maximum.");
+    if (properties.defaultPageLimit > properties.maximumPageLimit)
+        errors.push("The default page limit cannot exceed the provider maximum.");
     return errors;
 }

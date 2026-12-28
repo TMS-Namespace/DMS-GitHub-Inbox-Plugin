@@ -69,8 +69,7 @@ WorkerScript.onMessage = function (message) {
             message.payloadText || "",
             message.separator || _FETCH_PAYLOAD_SPLIT_TOKEN,
             message.allSegmentCount || 0,
-            message.pageSize || 50,
-            message.targetOldestVisibleUpdatedAtMs || 0
+            message.participatingSegmentCount || 0
         );
 
         if (parsed.error) {
@@ -99,8 +98,7 @@ WorkerScript.onMessage = function (message) {
             seq: seq,
             phase: "begin",
             unreadCount: unread,
-            totalCount: filtered.length,
-            isComplete: !!parsed.isComplete
+            totalCount: filtered.length
         });
 
         if (filtered.length === 0) {

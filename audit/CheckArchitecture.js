@@ -5,6 +5,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { contractErrors } = require("./CheckHostContracts");
+const { findDmsSource } = require("./FindDmsSource");
 
 const root = path.resolve(__dirname, "..");
 
@@ -116,7 +117,7 @@ function checkArchitecture() {
         }
     }
     // Audit doubles against installed DMS module locations when the host is available.
-    const hostRoot = process.env.DMS_SOURCE_ROOT || "/usr/share/quickshell/dms";
+    const hostRoot = findDmsSource();
     if (fs.existsSync(hostRoot)) {
         const doublesRoot = path.join(root, "tests/HostModules/qs");
         for (const filename of collectFiles(doublesRoot, ".qml")) {
@@ -179,14 +180,6 @@ function checkArchitecture() {
             `Use a descriptive exception binding: ${abbreviatedCatchBindings.map((file) => path.relative(root, file)).join(", ")}`
         );
 
-    const serializationPath = path.join(root, "src/JS/Storage/CacheFormat.js");
-    const serialization = fs.readFileSync(serializationPath, "utf8");
-    if ((serialization.match(/function normalizeDoneThreadState\s*\(/g) || []).length !== 1)
-        failures.push("Cache legacy done-state migration must have one canonical implementation.");
-    const operations = fs.readFileSync(path.join(root, "src/QML/Services/InboxOperationState.qml"), "utf8");
-    if (!/return CacheSerialization\.normalizeDoneThreadState\(source\)/.test(operations))
-        failures.push("InboxOperationState must use the canonical cache done-state migration helper.");
-
     const directIntegrationImports = qmlFiles.filter((filename) => {
         const source = stripComments(fs.readFileSync(filename, "utf8"));
         return (
@@ -219,7 +212,6 @@ function checkArchitecture() {
         "QML logging is centralized",
         "JavaScript modules do not log directly",
         "exception bindings are descriptive",
-        "cache migration has one implementation",
         "integration internals are behind GitHubManager",
         "network requests use facade retry policy"
     ];

@@ -7,7 +7,6 @@ import "../../../src/QML/Services"
 TestCase {
     id: testCase
 
-    property bool receivedComplete: false
     property var receivedItems: []
     property int receivedUnreadCount: -1
 
@@ -29,7 +28,6 @@ TestCase {
     function test_takePendingResultEmitsAndClearsBufferedState() {
         receivedItems = [];
         receivedUnreadCount = -1;
-        receivedComplete = false;
         fetchService.pendingMessages = [
             {
                 threadId: "thread-1"
@@ -40,12 +38,11 @@ TestCase {
         ];
         fetchService.pendingUnreadCount = 1;
 
-        fetchService.takePendingResult(true);
+        fetchService.takePendingResult();
 
         compare(receivedItems.length, 2);
         compare(receivedItems[0].threadId, "thread-1");
         compare(receivedUnreadCount, 1);
-        compare(receivedComplete, true);
         compare(fetchService.pendingMessages.length, 0);
         compare(fetchService.pendingUnreadCount, 0);
     }
@@ -57,10 +54,9 @@ TestCase {
 
         parserWorkerEnabled: false
 
-        onFetchResultReady: function (items, unreadCount, complete) {
+        onFetchResultReady: function (items, unreadCount) {
             testCase.receivedItems = items;
             testCase.receivedUnreadCount = unreadCount;
-            testCase.receivedComplete = complete;
         }
     }
 }

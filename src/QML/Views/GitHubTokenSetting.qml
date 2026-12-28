@@ -17,6 +17,12 @@ Column {
     signal tokenEditingFinished(string value)
     signal tokenHelpRequested
 
+    // Commit the draft once focus has really left the field, not merely moved between its inner inputs.
+    function commitUnfocusedDraft() {
+        if (!tokenInput.getActiveFocus())
+            tokenSetting.tokenEditingFinished(tokenInput.text);
+    }
+
     spacing: Theme.spacingM
     width: parent.width
 
@@ -76,7 +82,14 @@ Column {
             width: parent.width
 
             Component.onCompleted: text = tokenSetting.tokenValue
-            onEditingFinished: tokenSetting.tokenEditingFinished(text)
+            onAccepted: tokenSetting.tokenEditingFinished(text)
+            // Masking the token moves focus between the field's inner inputs, which also ends editing.
+            onEditingFinished: Qt.callLater(tokenSetting.commitUnfocusedDraft)
+            // Dux 2.2 and newer emit no editingFinished while the token is masked, so focus loss also commits.
+            onFocusStateChanged: hasFocus => {
+                if (!hasFocus)
+                    Qt.callLater(tokenSetting.commitUnfocusedDraft);
+            }
             onTextEdited: {
                 // Dux also emits this signal when a binding loads the saved token.
                 if (text !== tokenSetting.tokenValue)

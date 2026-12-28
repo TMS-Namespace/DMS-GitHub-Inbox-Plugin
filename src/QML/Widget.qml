@@ -21,7 +21,6 @@ PluginComponent {
     id: root
 
     property bool _apiStatsCompletionPending: false
-    property real _lastDoneCacheCleanupAt: 0
     property real _lastUiStallProbeAt: 0
 
     // =========================================================================
@@ -83,47 +82,29 @@ PluginComponent {
     property int unreadCount: 0
     property bool workerScriptsEnabled: true
 
-    // Reconcile only the covered window and retain older cached threads outside it.
-    function _applyFetchedMessages(items, unread, fetchWasComplete) {
-        // GitHub's list response has no Done field. Pseudo-sync Done by treating
-        // a previously cached thread as Done only after the fetcher confirms that
-        // its response covers the cached window (or has reached its final page).
-        // This is deliberately based on `updated_at`, not notification reason or
-        // repository visibility: https://docs.github.com/en/rest/activity/notifications#list-notifications-for-the-authenticated-user
-        // A returned thread clears a prior inferred entry. For plugin-originated
-        // Done entries, a later `updated_at` reopens the thread; an unchanged
-        // response preserves the local Done choice.
+    // Replace the cached inbox with the fetched threads; GitHub is the source of truth.
+    function _applyFetchedMessages(items) {
         let nextItems = inboxMessageState.mergeCachedMessageFields(items || [], inboxMessages, authorsByThread, cacheCoord, cacheCoord.initialized);
-        operations.clearReturnedDoneThreadState(nextItems);
         nextItems = operations.applyPendingReadState(nextItems);
-        if (fetchWasComplete) {
-            let inferredDoneMessages = inboxMessageState.inferDoneMessagesFromRefresh(inboxMessages, nextItems, operations.effectiveDoneThreadState);
-            if (inferredDoneMessages.length > 0) {
-                PluginLogger.debug("refresh", "Inferred " + inferredDoneMessages.length + " missing threads as done after complete refresh");
-            }
-            if (inferredDoneMessages.length > 0)
-                operations.markMessagesLocallyDone(inferredDoneMessages, "github_missing_from_complete_refresh");
-        }
-        nextItems = inboxMessageState.retainUncoveredMessages(inboxMessages, nextItems, fetchWasComplete);
-        nextItems = inboxMessageState.filterDoneMessages(nextItems, operations.effectiveDoneThreadState);
+        nextItems = inboxMessageState.filterDoneMessages(nextItems, operations.pendingDoneThreadState);
+        nextItems.sort((left, right) => inboxMessageState.messageUpdatedAtMs(right) - inboxMessageState.messageUpdatedAtMs(left));
         let nextUnread = inboxMessageState.recalculateUnread(nextItems);
         let unchanged = nextUnread === unreadCount && inboxMessageState.messagesEquivalent(inboxMessages, nextItems);
         if (unchanged) {
             _clearError();
             lastUpdated = Date.now();
-            cacheCoord.updateMessages(inboxMessages, lastUpdated);
+            _persistMessages(lastUpdated);
             _perfLog("_applyFetchedMessages --- unchanged, skipped UI/cache/enrichment");
             return false;
         }
 
+        let newMessages = desktopNotifications.detectNewMessages(inboxMessages, nextItems);
         inboxMessages = nextItems;
         unreadCount = nextUnread;
         inboxViewState.queue(nextItems);
         _clearError();
         lastUpdated = Date.now();
-        let newMessages = desktopNotifications.detectNewMessages(nextItems, operations.effectiveDoneThreadState);
-        cacheCoord.updateMessages(nextItems, lastUpdated);
-        desktopNotifications.setBaseline(nextItems);
+        _persistMessages(lastUpdated);
         desktopNotifications.queue(newMessages);
         return true;
     }
@@ -138,15 +119,6 @@ PluginComponent {
         if (result.authorsChanged)
             authorsByThread = result.authorsByThread;
         _profile("_applyLocalAvatarUpdates", profileStart, "updates=" + Object.keys(updates || {}).length + " messagesChanged=" + result.messagesChanged + " authorsChanged=" + result.authorsChanged);
-    }
-    // Run bounded Done-state retention at most once per maintenance interval.
-    function _cleanupDoneCacheIfDue() {
-        let now = Date.now();
-        if (_lastDoneCacheCleanupAt > 0 && now - _lastDoneCacheCleanupAt < GitHubConstants.doneStateCleanupIntervalMs)
-            return;
-        _lastDoneCacheCleanupAt = now;
-        operations.pruneDoneThreadState(GitHubConstants.doneStateRetentionMs);
-        cacheCoord.updateMessages(inboxMessages);
     }
     // Clear user-visible failure state only through the shared error service.
     function _clearError() {
@@ -181,7 +153,6 @@ PluginComponent {
     function _finalizeFetchCycle(messagesChanged) {
         if (messagesChanged)
             inboxEnrichment.pruneAuthorCaches(inboxMessages);
-        _cleanupDoneCacheIfDue();
         _scheduleApiStatsRefreshComplete();
         inboxFetch.retryIfQueued();
     }
@@ -197,8 +168,7 @@ PluginComponent {
         if (!token)
             return;
         let cached = cacheCoord.loadCachedState();
-        operations.setDoneThreadState(cached.doneThreadState || ({}));
-        let cachedMessages = inboxMessageState.filterDoneMessages(cached.messages || [], operations.effectiveDoneThreadState);
+        let cachedMessages = cached.messages || [];
         if (cachedMessages.length > 0) {
             inboxMessages = cachedMessages;
             unreadCount = inboxMessageState.recalculateUnread(cachedMessages);
@@ -208,19 +178,19 @@ PluginComponent {
         inboxEnrichment.hydrateCachedDetails(cachedMessages, cached.authorsByThread || ({}), cached.authorFetchedAt || ({}));
         refreshCoordinator.restoreSchedule(cached.timestamp, cached.pollIntervalMs);
     }
-    // Keep optimistic Done removal separate from confirmed cache persistence.
-    function _operationShouldUpdateMessageCache(actionType) {
-        return actionType !== "thread_done" && actionType !== "threads_done" && actionType !== "repo_done";
+    // Route lifecycle diagnostics through the shared development logger.
+    function _perfLog(label) {
+        let elapsed = (Date.now() - _perfStartMs).toFixed(0);
+        PluginLogger.debug("Widget", "+" + elapsed + "ms " + label);
     }
 
     // =========================================================================
     //  ORCHESTRATION LOGIC
     // =========================================================================
 
-    // Route lifecycle diagnostics through the shared development logger.
-    function _perfLog(label) {
-        let elapsed = (Date.now() - _perfStartMs).toFixed(0);
-        PluginLogger.debug("Widget", "+" + elapsed + "ms " + label);
+    // Save the inbox, keeping threads whose Done request GitHub has not confirmed yet.
+    function _persistMessages(fetchedAt) {
+        cacheCoord.updateMessages(inboxMessages.concat(Object.values(operations.pendingDoneMessagesByThread)), fetchedAt);
     }
     // Record unusually long UI scheduling gaps only when diagnostics are enabled.
     function _probeUiStall() {
@@ -293,7 +263,7 @@ PluginComponent {
             return;
         inboxMessages = nextItems;
         inboxViewState.replace(nextItems);
-        cacheCoord.updateMessages(nextItems);
+        _persistMessages();
     }
     // Preserve the existing subject reference while resolving its browser destination.
     function _updateMessageWebUrl(threadId, webUrl) {
@@ -556,9 +526,9 @@ PluginComponent {
     InboxFetchService {
         id: inboxFetch
 
+        maxPages: preferences.fetchPageLimit
         parserWorkerEnabled: root.workerScriptsEnabled
         providerApi: root.providerApi
-        targetOldestVisibleUpdatedAtMs: inboxMessageState.oldestMessageUpdatedAtMs(root.inboxMessages)
         token: root.token
 
         onAuthorResultReceived: function (message) {
@@ -566,7 +536,6 @@ PluginComponent {
         }
         onFetchBegan: function (totalCount, unreadCount) {
             root._perfLog("onFetchBegin --- total=" + totalCount + " unread=" + unreadCount);
-            desktopNotifications.setBaseline(root.inboxMessages);
             inboxEnrichment.cancelBackgroundEnrichment();
             authorFetch.resetState();
             authorFetch.prefetchPending = false;
@@ -582,9 +551,9 @@ PluginComponent {
             root._scheduleApiStatsRefreshComplete();
             Qt.callLater(operations.processPendingDoneQueue);
         }
-        onFetchResultReady: function (items, unreadCount, complete) {
+        onFetchResultReady: function (items, unreadCount) {
             root._perfLog("onFetchComplete --- items=" + items.length + " unread=" + unreadCount);
-            let changed = root._applyFetchedMessages(items, unreadCount, complete);
+            let changed = root._applyFetchedMessages(items);
             authorFetch.prefetchPending = false;
             inboxEnrichment.scheduleBackgroundEnrichment(root.inboxMessages);
             root._finalizeFetchCycle(changed);
@@ -636,10 +605,6 @@ PluginComponent {
         providerApi: root.providerApi
         token: root.token
 
-        onDoneThreadStateChanged: {
-            if (cacheCoord.initialized)
-                cacheCoord.updateDoneThreadState(doneThreadState);
-        }
         onIsBusyChanged: {
             refreshCoordinator.noteOperationBusyChanged(isBusy);
         }
@@ -649,9 +614,10 @@ PluginComponent {
             if (itemsChanged) {
                 root.inboxMessages = result.items;
                 inboxViewState.replace(root.inboxMessages);
-                if (root._operationShouldUpdateMessageCache(actionType))
-                    cacheCoord.updateMessages(root.inboxMessages);
             }
+            // A confirmed Done leaves the list unchanged but must still drop the thread from the cache.
+            if (itemsChanged || actionType === "thread_done_sync")
+                root._persistMessages();
             if (itemsChanged || result.unreadChanged)
                 root.unreadCount = inboxMessageState.recalculateUnread(root.inboxMessages);
             root._clearError();

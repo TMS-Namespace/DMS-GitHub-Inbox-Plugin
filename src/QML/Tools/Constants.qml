@@ -160,6 +160,9 @@ QtObject {
     /// default (before the user toggles them off in settings).
     readonly property bool defaultEnableNotifications: true
 
+    /// Default number of inbox pages requested per refresh.
+    readonly property int defaultFetchPageLimit: GitHubManager.properties.defaultPageLimit
+
     /// Default maximum number of inbox messages shown per repository group.
     readonly property int defaultGroupItemLimit: 10
 
@@ -175,18 +178,6 @@ QtObject {
 
     /// Default maximum number of lines rendered for an inbox message title.
     readonly property int defaultTitleLines: 2
-
-    /// Minimum interval between done-state cache cleanup passes.
-    readonly property real doneStateCleanupIntervalMs: 24 * 60 * 60 * 1000
-
-    /// Age after which locally done thread entries can be removed from the
-    /// object cache. Avatars are intentionally not cleaned by this policy.
-    readonly property real doneStateRetentionMs: 60 * 24 * 60 * 60 * 1000
-
-    /// Hard safety cap for dynamic GitHub inbox pagination. Refresh starts at
-    /// one page and continues only until the fetched window covers the oldest
-    /// currently loaded visible item, or until this cap is reached.
-    readonly property int dynamicFetchMaxPages: GitHubManager.properties.maximumPageLimit
 
     /// Minimum interval between repeated background-refresh error notifications.
     readonly property int errorNotificationRepeatMs: 600000
@@ -210,10 +201,6 @@ QtObject {
 
     /// Retain the compact selector's subdued accent instead of the filled theme default.
     readonly property real filterSelectionOpacity: 0.16
-
-    /// Number of pages fetched on the first run, before there is a visible
-    /// local inbox window to compare against.
-    readonly property int firstRunFetchPageCount: GitHubManager.properties.firstRunPageLimit
 
     // =========================================================================
     // GitHub Web & API URLs
@@ -321,6 +308,9 @@ QtObject {
     /// Maximum avatar downloads running at the same time.  Keep this modest:
     /// avatar work is background I/O, but every completed file still notifies QML.
     readonly property int maxConcurrentAvatarDownloads: GitHubManager.properties.maximumConcurrentRequests
+
+    /// Maximum allowed value for the fetched pages setting.
+    readonly property int maxFetchPageLimit: GitHubManager.properties.maximumPageLimit
 
     /// Maximum allowed value for the group item limit setting.
     readonly property int maxGroupItemLimit: 25
@@ -446,6 +436,9 @@ QtObject {
     // =========================================================================
     // Settings - Minimum / Maximum Bounds
     // =========================================================================
+
+    /// Minimum allowed value for the fetched pages setting.
+    readonly property int minFetchPageLimit: 1
 
     /// Minimum allowed value for the group item limit setting.
     readonly property int minGroupItemLimit: 1

@@ -10,6 +10,7 @@ Item {
 
     property string clearCacheRequestFlag: pluginData.clearCacheRequested || ""
     property bool enableNotifications: providerApi.pluginDataBool(pluginData.enableNotifications, GitHubConstants.defaultEnableNotifications)
+    property int fetchPageLimit: boundedInteger(pluginData.fetchPageLimit, GitHubConstants.defaultFetchPageLimit, GitHubConstants.minFetchPageLimit, GitHubConstants.maxFetchPageLimit)
     property int groupItemLimit: boundedInteger(pluginData.groupItemLimit, GitHubConstants.defaultGroupItemLimit, GitHubConstants.minGroupItemLimit, GitHubConstants.maxGroupItemLimit)
     property string groupingMode: normalizeGroupingMode(pluginData.groupingMode || "repo")
     property bool loadAuthorInfo: providerApi.pluginDataBool(pluginData.loadAuthorInfo, true)
