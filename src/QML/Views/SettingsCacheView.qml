@@ -5,15 +5,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.DCommon.Widgets
 
-DCollapsibleSection {
+SettingsSection {
     id: cacheView
 
     signal clearCacheRequested
 
     description: "Inbox messages, author details, and avatars are cached locally for faster loading."
-    objectName: "cacheSettingsSection"
+    iconName: "cleaning_services"
+    sectionName: "cacheSettingsSection"
     title: "CleanUp"
-    width: parent.width
 
     DButton {
         maximumWidth: cacheView.width

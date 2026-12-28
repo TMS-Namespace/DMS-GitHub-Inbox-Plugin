@@ -189,6 +189,9 @@ ShellRoot {
                 let viewControls = checks.find(settingsGroups, "viewSettingsControls");
                 if (!checks.require(viewControls.children[0].objectName === "titleLinesSetting", "Title rows must be first in View Settings"))
                     return;
+                let hiddenGrouping = checks.find(panel, panel.groupingMode === "date" ? "repoGroupingView" : "dateGroupingView");
+                if (!checks.require(hiddenGrouping && hiddenGrouping.groups.length === 0, "Hidden grouping view received groups"))
+                    return;
                 let selector = checks.find(panel, "readFilterControl");
                 let participation = checks.find(panel, "participationFilterControl");
                 if (!checks.require(selector.parent.x === 0 && Math.abs(participation.parent.x + participation.parent.width - panel.width) < 1, "Desktop filters lost their opposite-edge alignment"))
@@ -210,7 +213,7 @@ ShellRoot {
                     return;
                 panel.isLoading = false;
                 panel.tokenConfigured = false;
-                let disabledIcon = checks.find(headerAction, "disabledToolbarIcon");
+                let disabledIcon = checks.find(headerAction, "buttonSymbol");
                 if (!checks.require(!headerAction.enabled && disabledIcon.visible && disabledIcon.color === headerAction.iconColor && headerAction.color === headerAction.backgroundColor, "Disabled toolbar icon or background changed style"))
                     return;
                 panel.tokenConfigured = true;
@@ -291,9 +294,12 @@ ShellRoot {
                 let metadata = checks.find(message, "messageMetadataRow");
                 if (!checks.require(metadata.mapToItem(message, 0, 0).y + metadata.height <= message.height - Theme.spacingS, "Date card metadata exceeds bottom padding with native fonts"))
                     return;
-                for (let pair of [["messageTitleTooltip", "Open web page"], ["repositoryTooltip", "Open repo web page"], ["authorTooltip", "Open author's web page"]]) {
+                // The overlong author name is not a GitHub login, so its tooltip offers no address.
+                for (let pair of [["messageTitleTooltip", "Open web page", true], ["repositoryTooltip", "Open repo web page", true], ["authorTooltip", "Open author's web page", false]]) {
                     let tooltip = checks.find(message, pair[0]);
-                    if (!checks.require(tooltip && tooltip.multiline && tooltip.target.truncated && tooltip.hoverArea && tooltip.text === tooltip.target.text + "\n" + pair[1], "Truncated links lost their native full-text tooltip: " + pair[0]))
+                    let lines = tooltip ? tooltip.text.split("\n") : [];
+                    let addressShown = pair[2] ? lines.length === 3 && lines[2].startsWith("https://github.com/") : lines.length === 2;
+                    if (!checks.require(tooltip && tooltip.multiline && tooltip.target.truncated && tooltip.hoverArea && lines[0] === tooltip.target.text && lines[1] === pair[1] && addressShown, "Truncated links lost their native full-text tooltip: " + pair[0]))
                         return;
                     let content = tooltip.findTextContent(tooltip);
                     if (!checks.require(content && content.horizontalAlignment === Text.AlignLeft, "Native tooltip content is not left-aligned: " + pair[0]))

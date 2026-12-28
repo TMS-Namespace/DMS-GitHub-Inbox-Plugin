@@ -7,6 +7,12 @@ import "../../../src/QML"
 TestCase {
     id: testCase
 
+    // Move a slider the way the host control does: it changes its value, then reports the choice.
+    function chooseSliderValue(setting, value) {
+        let slider = findChild(setting, "settingsSlider");
+        slider.value = value;
+        slider.sliderValueChanged(value);
+    }
     function createSettings() {
         let component = Qt.createComponent("../../../src/QML/Settings.qml");
         compare(component.status, Component.Ready, component.errorString());
@@ -60,7 +66,7 @@ TestCase {
         compare(tokenInput.text, "ghp_test_token");
 
         fakePluginService.writes = [];
-        groupLimit.value = 8;
+        chooseSliderValue(groupLimit, 8);
         compare(fakePluginService.writes.length, 1);
         compare(fakePluginService.writes[0].pluginId, page.pluginId);
         compare(fakePluginService.writes[0].key, "groupItemLimit");
@@ -127,20 +133,41 @@ TestCase {
             section.toggle();
             compare(section.expanded, false);
         }
-        compare(authentication.title, "Authentication");
-        compare(behaviour.title, "Behaviour");
-        compare(view.title, "View Settings");
-        compare(cleanup.title, "CleanUp");
-        compare(statistics.title, "API Statistics");
+        compare(authentication.title, "\u2003\u2003Authentication");
+        compare(behaviour.title, "\u2003\u2003Behaviour");
+        compare(view.title, "\u2003\u2003View Settings");
+        compare(cleanup.title, "\u2003\u2003CleanUp");
+        compare(statistics.title, "\u2003\u2003API Statistics");
         verifyInSection(findChild(page, "githubTokenInput"), authentication);
         verifyInSection(findChild(page, "pollIntervalSetting"), behaviour);
         verifyInSection(findChild(page, "enableNotificationsSetting"), behaviour);
         for (let name of ["titleLinesSetting", "loadAuthorInfoSetting", "groupItemLimitSetting", "popupHeightSetting"])
             verifyInSection(findChild(page, name), view);
         verifyInSection(findChild(page, "clearCacheButton"), cleanup);
+        let iconNames = [authentication, behaviour, view, cleanup, statistics].map(section => findChild(section.parent, "settingsSectionIcon").name);
+        compare(iconNames, ["key", "tune", "visibility", "cleaning_services", "bar_chart"]);
         let controls = findChild(page, "viewSettingsControls");
         compare(controls.children[0].objectName, "titleLinesSetting");
         compare(fakePluginService.writes.length, 0);
+        page.destroy();
+    }
+    function test_slidersShowTheirValueAndSaveOnlyUserChoices() {
+        fakePluginService.values = ({
+                fetchPageLimit: 1
+            });
+        fakePluginService.writes = [];
+        let page = createSettings();
+        page.pluginService = fakePluginService;
+        let setting = findChild(page, "fetchPageLimitSetting");
+        let label = findChild(setting, "settingsSliderValue");
+        compare(label.text, "1 page");
+        compare(findChild(setting, "settingsSlider").upDownKeysStep, false);
+        compare(fakePluginService.writes.length, 0);
+
+        chooseSliderValue(setting, 7);
+        compare(label.text, "7 pages");
+        compare(fakePluginService.writes.length, 1);
+        compare(fakePluginService.writes[0].value, 7);
         page.destroy();
     }
     // Invalid edits use the native field error state and a non-secret inline explanation.

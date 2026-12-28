@@ -177,7 +177,7 @@ Item {
             }
         }
 
-        DActionButton {
+        SpinningActionButton {
             id: expandAllArea
 
             backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
@@ -185,26 +185,16 @@ Item {
             color: backgroundColor
             enabled: panel.tokenConfigured
             iconColor: expandAllArea.hovered ? Theme.primary : Theme.surfaceText
-            iconName: enabled ? "unfold_more" : ""
             iconSize: GitHubConstants.popoutHeaderButtonIconSizePx
+            keepColorWhenDisabled: true
             objectName: "expandAllButton"
-            radius: width / 2
+            symbol: "unfold_more"
             tooltipText: "Expand all groups"
             visible: panel._headerHovered
 
             onClicked: panel.activeGroupingModel().expandAllGroups()
-
-            // Keep the legacy glyph color without enabling the disabled native control.
-            DIcon {
-                anchors.centerIn: parent
-                color: expandAllArea.iconColor
-                name: "unfold_more"
-                objectName: "disabledToolbarIcon"
-                size: expandAllArea.iconSize
-                visible: !expandAllArea.enabled
-            }
         }
-        DActionButton {
+        SpinningActionButton {
             id: collapseAllArea
 
             backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
@@ -212,26 +202,16 @@ Item {
             color: backgroundColor
             enabled: panel.tokenConfigured
             iconColor: collapseAllArea.hovered ? Theme.primary : Theme.surfaceText
-            iconName: enabled ? "unfold_less" : ""
             iconSize: GitHubConstants.popoutHeaderButtonIconSizePx
+            keepColorWhenDisabled: true
             objectName: "collapseAllButton"
-            radius: width / 2
+            symbol: "unfold_less"
             tooltipText: "Collapse all groups"
             visible: panel._headerHovered
 
             onClicked: panel.activeGroupingModel().collapseAllGroups()
-
-            // Keep the legacy glyph color without enabling the disabled native control.
-            DIcon {
-                anchors.centerIn: parent
-                color: collapseAllArea.iconColor
-                name: "unfold_less"
-                objectName: "disabledToolbarIcon"
-                size: collapseAllArea.iconSize
-                visible: !collapseAllArea.enabled
-            }
         }
-        DActionButton {
+        SpinningActionButton {
             id: refreshAllArea
 
             backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
@@ -239,22 +219,14 @@ Item {
             color: backgroundColor
             enabled: !panel.anyBusy && panel.tokenConfigured
             iconColor: panel.hasError ? Theme.error : Theme.surfaceText
-            iconName: enabled && !panel.anyBusy ? "refresh" : ""
             iconSize: GitHubConstants.popoutHeaderButtonIconSizePx
+            keepColorWhenDisabled: true
             objectName: "refreshInboxButton"
-            radius: width / 2
+            symbol: "refresh"
+            symbolVisible: !panel.anyBusy
 
             onClicked: panel.refreshNow()
 
-            // Keep the legacy glyph color without enabling the disabled native control.
-            DIcon {
-                anchors.centerIn: parent
-                color: refreshAllArea.iconColor
-                name: "refresh"
-                objectName: "disabledToolbarIcon"
-                size: refreshAllArea.iconSize
-                visible: !refreshAllArea.enabled && !panel.anyBusy
-            }
             DSpinner {
                 anchors.centerIn: parent
                 color: Theme.primary
@@ -293,7 +265,7 @@ Item {
                 }
             }
         }
-        DActionButton {
+        SpinningActionButton {
             id: markAllArea
 
             backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
@@ -301,52 +273,40 @@ Item {
             color: backgroundColor
             enabled: !panel.anyBusy
             iconColor: markAllArea.hovered ? Theme.primary : Theme.surfaceText
-            iconName: enabled ? "done_all" : ""
             iconSize: GitHubConstants.popoutHeaderButtonIconSizePx
+            keepColorWhenDisabled: true
             objectName: "markAllReadButton"
-            radius: width / 2
+            symbol: "done_all"
             tooltipText: "Mark all as read"
             visible: panel._headerHovered && panel.tokenConfigured && panel.unreadCount > 0
 
             onClicked: panel.markAllRead()
-
-            // Keep the legacy glyph color without enabling the disabled native control.
-            DIcon {
-                anchors.centerIn: parent
-                color: markAllArea.iconColor
-                name: "done_all"
-                objectName: "disabledToolbarIcon"
-                size: markAllArea.iconSize
-                visible: !markAllArea.enabled
-            }
         }
-        DActionButton {
+        SpinningActionButton {
             id: settingsArea
 
             backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
             buttonSize: GitHubConstants.popoutHeaderButtonSizePx
             color: backgroundColor
             iconColor: settingsArea.hovered ? Theme.primary : Theme.surfaceText
-            iconName: "settings"
             iconSize: GitHubConstants.popoutHeaderButtonIconSizePx
             objectName: "openInboxSettingsButton"
-            radius: width / 2
+            symbol: "settings"
             tooltipText: "Open GitHub Inbox settings"
             visible: panel._headerHovered
 
             onClicked: panel.openSettings()
         }
-        DActionButton {
+        SpinningActionButton {
             id: closeArea
 
             backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
             buttonSize: GitHubConstants.popoutHeaderButtonSizePx
             color: backgroundColor
             iconColor: closeArea.hovered ? Theme.primary : Theme.surfaceText
-            iconName: "close"
             iconSize: GitHubConstants.popoutHeaderButtonIconSizePx
             objectName: "closeInboxButton"
-            radius: width / 2
+            symbol: "close"
             tooltipText: "Close inbox"
             visible: panel._headerHovered
 
@@ -382,9 +342,10 @@ Item {
             RepoGroupingView {
                 authorsByThread: panel.authorsByThread
                 groupingModel: repoGrouping
-                groups: repoGrouping.groups
+                groups: panel.groupingMode === "repo" ? repoGrouping.groups : []
                 height: visible ? implicitHeight : 0
                 isBusy: panel.anyBusy
+                objectName: "repoGroupingView"
                 showAuthorInfo: panel.showAuthorInfo
                 titleLines: panel.titleLines
                 visible: panel.groupingMode === "repo"
@@ -416,9 +377,10 @@ Item {
             DateGroupingView {
                 authorsByThread: panel.authorsByThread
                 groupingModel: dateGrouping
-                groups: dateGrouping.groups
+                groups: panel.groupingMode === "date" ? dateGrouping.groups : []
                 height: visible ? implicitHeight : 0
                 isBusy: panel.anyBusy
+                objectName: "dateGroupingView"
                 showAuthorInfo: panel.showAuthorInfo
                 titleLines: panel.titleLines
                 visible: panel.groupingMode === "date"

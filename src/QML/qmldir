@@ -48,16 +48,21 @@ RepoGroupingModel 1.0 Tools/RepoGroupingModel.qml
 ResourceRepository 1.0 Services/ResourceRepository.qml
 SecretStore 1.0 Services/SecretStore.qml
 
+CollapsibleGroupBody 1.0 Views/CollapsibleGroupBody.qml
 DateGroupingGroupView 1.0 Views/DateGroupingGroupView.qml
 DateGroupingView 1.0 Views/DateGroupingView.qml
+DeferredGroupLoader 1.0 Views/DeferredGroupLoader.qml
 InboxBarPill 1.0 Views/InboxBarPill.qml
 InboxPopoutView 1.0 Views/InboxPopoutView.qml
 InboxPopoutContent 1.0 Views/InboxPopoutContent.qml
 GitHubTokenSetting 1.0 Views/GitHubTokenSetting.qml
 SettingsCacheView 1.0 Views/SettingsCacheView.qml
+SpinningActionButton 1.0 Views/SpinningActionButton.qml
 SettingsApiStatsView 1.0 Views/SettingsApiStatsView.qml
 SettingsIntroView 1.0 Views/SettingsIntroView.qml
 SettingsContentView 1.0 Views/SettingsContentView.qml
+SettingsSection 1.0 Views/SettingsSection.qml
+SettingsSlider 1.0 Views/SettingsSlider.qml
 SettingsPreferencesView 1.0 Views/SettingsPreferencesView.qml
 GitHubIcon 1.0 Views/GitHubIcon.qml
 InboxMessageRow 1.0 Views/InboxMessageRow.qml

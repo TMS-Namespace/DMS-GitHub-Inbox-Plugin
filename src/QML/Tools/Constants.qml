@@ -179,6 +179,9 @@ QtObject {
     /// Default maximum number of lines rendered for an inbox message title.
     readonly property int defaultTitleLines: 2
 
+    /// Opacity of a button icon while its button is disabled, matching Dux.
+    readonly property real disabledIconOpacity: 0.38
+
     /// Minimum interval between repeated background-refresh error notifications.
     readonly property int errorNotificationRepeatMs: 600000
 
@@ -201,6 +204,9 @@ QtObject {
 
     /// Retain the compact selector's subdued accent instead of the filled theme default.
     readonly property real filterSelectionOpacity: 0.16
+
+    /// Degrees a button icon turns when the pointer enters the button.
+    readonly property int fullTurnDegrees: 360
 
     // =========================================================================
     // GitHub Web & API URLs
@@ -322,10 +328,10 @@ QtObject {
     readonly property int maxTitleLines: 6
 
     /// Pixel size of the icon glyph inside each action button.
-    readonly property int messageActionButtonIconSizePx: 13
+    readonly property int messageActionButtonIconSizePx: 15
 
     /// Width and height (square) of each individual action button.
-    readonly property int messageActionButtonSizePx: 22
+    readonly property int messageActionButtonSizePx: 24
 
     /// Offset from Theme.spacingXS between message action buttons.
     readonly property int messageActionButtonsSpacingDelta: 0
@@ -563,10 +569,10 @@ QtObject {
 
     /// Width and height (square) of the "mark repo done" button in the group
     /// header.
-    readonly property int popoutRepoDoneButtonSizePx: 20
+    readonly property int popoutRepoDoneButtonSizePx: 22
 
     /// Size of the icon inside the "mark repo done" button.
-    readonly property int popoutRepoDoneIconSizePx: 13
+    readonly property int popoutRepoDoneIconSizePx: 15
 
     /// Pixel size of the expand / collapse chevron icon in the group header.
     readonly property int popoutRepoExpandIconSizePx: 18
@@ -588,6 +594,10 @@ QtObject {
     /// Fraction applied to popoutBaseWidthPx to produce the final popout
     /// width, allowing extra whitespace around the panel.
     readonly property real popoutWidthScale: 0.85
+
+    /// Message rows that fill a typical popup. Group cards holding them are
+    /// built before the popup is drawn; the rest are built in later frames.
+    readonly property int popupFirstScreenRowCount: 12
 
     /// When true, log every profiled operation, not only slow ones.
     readonly property bool profileLogAllOperations: isDevMode

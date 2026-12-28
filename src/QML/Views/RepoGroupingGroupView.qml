@@ -64,7 +64,6 @@ Rectangle {
         anchors.right: parent.right
         anchors.rightMargin: Theme.spacingS + GitHubConstants.popoutGroupContentHorizontalInsetDelta
         anchors.top: parent.top
-        spacing: Theme.spacingS
 
         Item {
             id: repoHeader
@@ -119,43 +118,52 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.spacingXS
 
-                DActionButton {
-                    id: repoReadArea
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    // Sets the buttons a little further from the count badge than from each other.
+                    rightPadding: Theme.spacingXS
+                    spacing: Theme.spacingXS
 
-                    backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
-                    buttonSize: GitHubConstants.popoutRepoDoneButtonSizePx
-                    enabled: !groupCard.isBusy && groupCard.hasUnreadActionItems
-                    iconColor: repoReadArea.hovered ? Theme.primary : Theme.surfaceText
-                    iconName: "mark_email_read"
-                    iconSize: GitHubConstants.popoutRepoDoneIconSizePx
-                    objectName: "groupReadButton"
-                    opacity: groupCard.hasUnreadActionItems && groupCard.headerActionsHovered ? 1 : 0
-                    radius: width / 2
-                    tooltipText: groupCard.isBusy ? "Not available during refresh" : "Mark group as read"
-                    visible: groupCard.expanded && groupCard.hasActionItems
+                    SpinningActionButton {
+                        id: repoReadArea
 
-                    onClicked: groupCard.markRepoRead(groupCard.actionItems())
-                }
-                DActionButton {
-                    id: repoDoneArea
+                        anchors.verticalCenter: parent.verticalCenter
+                        backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
+                        buttonSize: GitHubConstants.popoutRepoDoneButtonSizePx
+                        enabled: !groupCard.isBusy && groupCard.hasUnreadActionItems
+                        iconColor: repoReadArea.hovered ? Theme.primary : Theme.surfaceText
+                        iconSize: GitHubConstants.popoutRepoDoneIconSizePx
+                        objectName: "groupReadButton"
+                        opacity: groupCard.hasUnreadActionItems && groupCard.headerActionsHovered ? 1 : 0
+                        symbol: "mark_email_read"
+                        tooltipText: groupCard.isBusy ? "Not available during refresh" : "Mark group as read"
+                        visible: groupCard.expanded && groupCard.hasActionItems
 
-                    backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
-                    buttonSize: GitHubConstants.popoutRepoDoneButtonSizePx
-                    enabled: !groupCard.isBusy
-                    iconColor: repoDoneArea.hovered ? Theme.primary : Theme.surfaceText
-                    iconName: "done"
-                    iconSize: GitHubConstants.popoutRepoDoneIconSizePx
-                    objectName: "groupDoneButton"
-                    opacity: groupCard.headerActionsHovered ? 1 : 0
-                    radius: width / 2
-                    tooltipText: groupCard.isBusy ? "Not available during refresh" : "Mark group as done"
-                    visible: groupCard.expanded && groupCard.hasActionItems
+                        onClicked: groupCard.markRepoRead(groupCard.actionItems())
+                    }
+                    SpinningActionButton {
+                        id: repoDoneArea
 
-                    onClicked: groupCard.markRepoDone(groupCard.actionItems())
+                        anchors.verticalCenter: parent.verticalCenter
+                        backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
+                        buttonSize: GitHubConstants.popoutRepoDoneButtonSizePx
+                        enabled: !groupCard.isBusy
+                        iconColor: repoDoneArea.hovered ? Theme.primary : Theme.surfaceText
+                        iconSize: GitHubConstants.popoutRepoDoneIconSizePx
+                        objectName: "groupDoneButton"
+                        opacity: groupCard.headerActionsHovered ? 1 : 0
+                        symbol: "done"
+                        tooltipText: groupCard.isBusy ? "Not available during refresh" : "Mark group as done"
+                        visible: groupCard.expanded && groupCard.hasActionItems
+
+                        onClicked: groupCard.markRepoDone(groupCard.actionItems())
+                    }
                 }
                 Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
                     color: (groupCard.groupData.unreadCount || 0) > 0 ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, GitHubConstants.popoutRepoCountBadgeUnreadOpacity) : Qt.rgba(Theme.surfaceVariant.r, Theme.surfaceVariant.g, Theme.surfaceVariant.b, GitHubConstants.popoutRepoCountBadgeReadOpacity)
                     height: Theme.fontSizeSmall + GitHubConstants.popoutRepoCountBadgeHeightDelta
+                    objectName: "groupCountBadge"
                     radius: Math.max(0, Math.min(height / 2, Theme.cornerRadius + GitHubConstants.popoutRepoCountBadgeRadiusDelta))
                     visible: groupCard.hasActionItems
                     width: groupCountText.implicitWidth + Theme.spacingS
@@ -175,6 +183,7 @@ Rectangle {
                     }
                 }
                 DIcon {
+                    anchors.verticalCenter: parent.verticalCenter
                     color: Theme.surfaceVariantText
                     name: "expand_more"
                     rotation: groupCard.expanded ? 0 : -90
@@ -188,17 +197,15 @@ Rectangle {
                 }
             }
         }
-        Column {
+        CollapsibleGroupBody {
             id: repoItems
 
-            clip: true
-            height: visible ? implicitHeight : 0
-            spacing: Theme.spacingXS
-            visible: groupCard.expanded
+            expanded: groupCard.expanded
+            objectName: "groupBody"
             width: parent.width
 
             Repeater {
-                model: groupCard.groupData.items || []
+                model: repoItems.contentNeeded ? groupCard.groupData.items || [] : []
 
                 delegate: InboxMessageRow {
                     id: messageDelegate

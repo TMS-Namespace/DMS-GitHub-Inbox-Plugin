@@ -21,10 +21,10 @@ Column {
     spacing: Theme.spacingM
     width: parent.width
 
-    DCollapsibleSection {
-        objectName: "behaviourSettingsSection"
+    SettingsSection {
+        iconName: "tune"
+        sectionName: "behaviourSettingsSection"
         title: "Behaviour"
-        width: parent.width
 
         Column {
             id: behaviourControls
@@ -61,7 +61,7 @@ Column {
                 ]
                 settingKey: "pollInterval"
             }
-            SliderSetting {
+            SettingsSlider {
                 defaultValue: GitHubConstants.defaultFetchPageLimit
                 description: "Max pages to load, each can contain up to 50 not yet done inbox messages. Reduce this limit when refreshing is done too frequently, to avoid hitting GitHub API rate limits."
                 label: "Pages to load"
@@ -69,6 +69,7 @@ Column {
                 minimum: GitHubConstants.minFetchPageLimit
                 objectName: "fetchPageLimitSetting"
                 settingKey: "fetchPageLimit"
+                unit: "page"
             }
             ToggleSetting {
                 defaultValue: GitHubConstants.defaultEnableNotifications
@@ -79,10 +80,10 @@ Column {
             }
         }
     }
-    DCollapsibleSection {
-        objectName: "viewSettingsSection"
+    SettingsSection {
+        iconName: "visibility"
+        sectionName: "viewSettingsSection"
         title: "View Settings"
-        width: parent.width
 
         Column {
             id: viewControls
@@ -139,21 +140,23 @@ Column {
                 width: parent.width
                 wrapMode: Text.WordWrap
             }
-            SliderSetting {
+            SettingsSlider {
                 defaultValue: GitHubConstants.defaultGroupItemLimit
                 label: "Max Items Per Group"
                 maximum: GitHubConstants.maxGroupItemLimit
                 minimum: GitHubConstants.minGroupItemLimit
                 objectName: "groupItemLimitSetting"
                 settingKey: "groupItemLimit"
+                unit: "item"
             }
-            SliderSetting {
+            SettingsSlider {
                 defaultValue: GitHubConstants.defaultPopupHeightUnits
                 label: "Popup Height"
                 maximum: GitHubConstants.maxPopupHeightUnits
                 minimum: GitHubConstants.minPopupHeightUnits
                 objectName: "popupHeightSetting"
                 settingKey: "popupHeight"
+                unit: "row"
             }
         }
     }

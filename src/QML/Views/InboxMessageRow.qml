@@ -122,6 +122,13 @@ Item {
             return repositoryWebUrl() + "/releases";
         return rawUrl;
     }
+    // List the cut-off label, the action and, last, the address a click opens; blocked addresses are left out.
+    function linkTooltipText(shortenedLabel, actionText, url) {
+        let lines = shortenedLabel ? [shortenedLabel, actionText] : [actionText];
+        if (providerApi && providerApi.isAllowedWebUrl(url))
+            lines.push(url);
+        return lines.join("\n");
+    }
     // Close the popup before opening a validated author destination.
     function openAuthorProfile(url) {
         if (providerApi && providerApi.isAllowedWebUrl(url)) {
@@ -292,7 +299,7 @@ Item {
                             multiline: true
                             objectName: "messageTitleTooltip"
                             target: titleText
-                            text: (titleText.truncated ? row.title + "\n" : "") + GitHubConstants.openWebPageTooltipText
+                            text: row.linkTooltipText(titleText.truncated ? row.title : "", GitHubConstants.openWebPageTooltipText, row.webUrl)
                         }
                     }
                     Item {
@@ -349,7 +356,7 @@ Item {
                             multiline: true
                             objectName: "repositoryTooltip"
                             target: repositoryName
-                            text: (repositoryName.truncated ? repositoryName.text + "\n" : "") + GitHubConstants.openRepoWebPageTooltipText
+                            text: row.linkTooltipText(repositoryName.truncated ? repositoryName.text : "", GitHubConstants.openRepoWebPageTooltipText, row.repositoryWebUrl())
                         }
                     }
                     Row {
@@ -460,7 +467,7 @@ Item {
                                     multiline: true
                                     objectName: "authorTooltip"
                                     target: authorName
-                                    text: (authorName.truncated ? authorName.text + "\n" : "") + GitHubConstants.openAuthorWebPageTooltipText
+                                    text: row.linkTooltipText(authorName.truncated ? authorName.text : "", GitHubConstants.openAuthorWebPageTooltipText, row.authorProfile(authorDelegate.modelData))
                                 }
                             }
                         }
@@ -502,17 +509,16 @@ Item {
                 }
             }
 
-            DActionButton {
+            SpinningActionButton {
                 id: readToggleArea
 
                 backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
                 buttonSize: GitHubConstants.messageActionButtonSizePx
                 enabled: !row.isBusy && row.threadId !== ""
                 iconColor: readToggleArea.hovered ? Theme.primary : Theme.surfaceText
-                iconName: row.unread ? "mark_email_read" : "mark_email_unread"
                 iconSize: GitHubConstants.messageActionButtonIconSizePx
                 objectName: "messageReadButton"
-                radius: width / 2
+                symbol: row.unread ? "mark_email_read" : "mark_email_unread"
                 tooltipText: row.unread ? "Mark as read" : "Mark as unread"
 
                 onClicked: {
@@ -522,17 +528,16 @@ Item {
                         row.markUnread(row.threadId);
                 }
             }
-            DActionButton {
+            SpinningActionButton {
                 id: doneArea
 
                 backgroundColor: Theme.withAlpha(Theme.surfaceContainer, GitHubConstants.actionButtonBackgroundOpacity)
                 buttonSize: GitHubConstants.messageActionButtonSizePx
                 enabled: !row.isBusy && row.threadId !== ""
                 iconColor: doneArea.hovered ? Theme.primary : Theme.surfaceText
-                iconName: "done"
                 iconSize: GitHubConstants.messageActionButtonIconSizePx
                 objectName: "messageDoneButton"
-                radius: width / 2
+                symbol: "done"
                 tooltipText: "Mark as done"
 
                 onClicked: row.markDone(row.threadId)

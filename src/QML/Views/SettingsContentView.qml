@@ -6,7 +6,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 import qs.Common
-import qs.DCommon.Widgets
 
 Column {
     id: content
@@ -31,11 +30,11 @@ Column {
 
     SettingsIntroView {
     }
-    DCollapsibleSection {
+    SettingsSection {
         description: "Use a GitHub classic personal access token with at least the 'notifications' scope."
-        objectName: "authenticationSettingsSection"
+        iconName: "key"
+        sectionName: "authenticationSettingsSection"
         title: "Authentication"
-        width: parent.width
 
         GitHubTokenSetting {
             Layout.fillWidth: true
