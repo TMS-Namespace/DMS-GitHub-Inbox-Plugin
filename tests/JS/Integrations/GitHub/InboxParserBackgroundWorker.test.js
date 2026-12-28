@@ -34,13 +34,12 @@ workerScript.onMessage({
     ].join(`\n${boundary}\n`),
     separator: boundary,
     allSegmentCount: 2,
-    pageSize: 2,
+    participatingSegmentCount: 2,
     chunkSize: 40
 });
 
 assert.equal(sentMessages[0].phase, "begin");
 assert.equal(sentMessages[0].totalCount, 2);
-assert.equal(sentMessages[0].isComplete, true);
 assert.equal(sentMessages[1].phase, "chunk");
 assert.equal(sentMessages[1].isLast, true);
 assert.equal(sentMessages[1].items.find((item) => item.threadId === "41").participated, true);
@@ -50,6 +49,22 @@ assert.equal(
     sentMessages[1].items.find((item) => item.threadId === "42").updatedAtMs,
     Date.parse("2026-04-03T00:00:00Z")
 );
+
+// The participating list may end before the inbox list does.
+sentMessages.length = 0;
+workerScript.onMessage({
+    seq: 4,
+    payloadText: [
+        JSON.stringify([notification("42", "2026-04-03T00:00:00Z")]),
+        JSON.stringify([notification("41", "2026-04-02T00:00:00Z")]),
+        JSON.stringify([notification("41", "2026-04-02T00:00:00Z")])
+    ].join(`\n${boundary}\n`),
+    separator: boundary,
+    allSegmentCount: 2,
+    participatingSegmentCount: 1
+});
+assert.equal(sentMessages[0].totalCount, 2);
+assert.equal(sentMessages[1].items.find((item) => item.threadId === "41").participated, true);
 
 sentMessages.length = 0;
 workerScript.onMessage({ seq: 5, payloadText: "[]", allSegmentCount: 1, separator: boundary });

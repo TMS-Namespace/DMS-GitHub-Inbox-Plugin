@@ -53,11 +53,11 @@ Item {
         }
         return localAvatarsByLogin;
     }
-    // Hide confirmed or pending Done records without altering the source list.
-    function filterDoneMessages(items, doneThreadState) {
+    // Hide threads with a pending Done request without altering the source list.
+    function filterDoneMessages(items, pendingDone) {
         let filtered = [];
         let source = items || [];
-        let doneState = doneThreadState || ({});
+        let doneState = pendingDone || ({});
         for (let index = 0; index < source.length; index++) {
             let item = source[index];
             if (item && item.threadId && doneState[item.threadId])
@@ -65,42 +65,6 @@ Item {
             filtered.push(item);
         }
         return filtered;
-    }
-    // Infer absence only for cached timestamps covered by the successful response.
-    function inferDoneMessagesFromRefresh(previousItems, incomingItems, doneThreadState) {
-        let previous = previousItems || [];
-        let incoming = incomingItems || [];
-        let doneState = doneThreadState || ({});
-        if (previous.length === 0)
-            return [];
-
-        let incomingByThread = {};
-        let oldestIncomingMs = 0;
-        for (let index = 0; index < incoming.length; index++) {
-            let item = incoming[index];
-            if (!item || !item.threadId)
-                continue;
-            incomingByThread[item.threadId] = true;
-            let updatedAtMs = messageUpdatedAtMs(item);
-            if (updatedAtMs && (oldestIncomingMs === 0 || updatedAtMs < oldestIncomingMs))
-                oldestIncomingMs = updatedAtMs;
-        }
-
-        let inferred = [];
-        let seenThreads = {};
-        for (let index = 0; index < previous.length; index++) {
-            let item = previous[index];
-            if (!item || !item.threadId || incomingByThread[item.threadId] || doneState[item.threadId] || seenThreads[item.threadId])
-                continue;
-            if (incoming.length > 0) {
-                let updatedAtMs = messageUpdatedAtMs(item);
-                if (!oldestIncomingMs || !updatedAtMs || updatedAtMs < oldestIncomingMs)
-                    continue;
-            }
-            seenThreads[item.threadId] = true;
-            inferred.push(item);
-        }
-        return inferred;
     }
     // Recognize check-suite, check-run and workflow-run subjects case-insensitively.
     function isCiSubjectType(subjectType) {
@@ -112,17 +76,6 @@ Item {
         let login = String((author && author.login) || "").trim().toLowerCase();
         let htmlUrl = String((author && (author.htmlUrl || author.html_url)) || "").trim().toLowerCase();
         return login === "github-actions" || login === "github-actions[bot]" || htmlUrl === constants.githubWebBaseUrl + "/apps/github-actions";
-    }
-    // Find the newest valid activity timestamp for notification baselines.
-    function latestMessageUpdatedAtMs(items) {
-        let latest = 0;
-        let source = items || [];
-        for (let index = 0; index < source.length; index++) {
-            let updatedAtMs = messageUpdatedAtMs(source[index]);
-            if (updatedAtMs > latest)
-                latest = updatedAtMs;
-        }
-        return latest;
     }
     // Retain resolved references and local resources when activity timestamps still match.
     function mergeCachedMessageFields(items, existingMessages, authorsByThread, cacheCoordinator, cacheInitialized) {
@@ -224,7 +177,7 @@ Item {
             return filtered.slice(0, constants.maxAuthorsDisplayedPerMessage);
         return filtered;
     }
-    // Find the oldest valid retained timestamp that dynamic pagination must cover.
+    // Find the oldest valid activity timestamp in a message set.
     function oldestMessageUpdatedAtMs(items) {
         let oldest = 0;
         let source = items || [];
@@ -251,25 +204,5 @@ Item {
         let normalizedUrl = String(avatarUrl || "");
         if (normalizedLogin && normalizedUrl.indexOf("file://") === 0)
             localAvatarsByLogin[normalizedLogin] = normalizedUrl;
-    }
-    // Preserve missing cached threads only when the refresh did not cover the entire cache.
-    function retainUncoveredMessages(previousItems, incomingItems, complete) {
-        let incoming = incomingItems || [];
-        let result = incoming.slice(0);
-        if (complete)
-            return result.sort((left, right) => messageUpdatedAtMs(right) - messageUpdatedAtMs(left));
-
-        let seen = {};
-        for (let item of incoming)
-            if (item && item.threadId)
-                seen[item.threadId] = true;
-        for (let item of previousItems || []) {
-            if (!item || !item.threadId || seen[item.threadId])
-                continue;
-            result.push(item);
-            seen[item.threadId] = true;
-        }
-        result.sort((left, right) => messageUpdatedAtMs(right) - messageUpdatedAtMs(left));
-        return result;
     }
 }

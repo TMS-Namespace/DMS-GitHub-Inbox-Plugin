@@ -38,7 +38,7 @@ ShellRoot {
 
     function checkCache(message) {
         if (phase === "cache") {
-            if (!require(message.action === "cacheParsed" && message.data.doneThreadState["42"].source === "local", "Legacy Done state was not migrated"))
+            if (!require(message.action === "cacheParsed" && message.data.doneThreadState === undefined, "Old Done records were not dropped"))
                 return;
             phase = "cacheFailure";
             cacheWorker.sendMessage({
@@ -176,8 +176,8 @@ ShellRoot {
         token: "ghp_test_only"
 
         onFetchFailed: message => testRoot.require(false, "Filtered inbox fetch failed: " + message)
-        onFetchResultReady: (items, unreadCount, complete) => {
-            if (!testRoot.require(testRoot.phase === "inboxFetch" && complete && items.length === 2 && unreadCount === 1, "Filtered inbox did not return both read and unread threads"))
+        onFetchResultReady: (items, unreadCount) => {
+            if (!testRoot.require(testRoot.phase === "inboxFetch" && items.length === 2 && unreadCount === 1, "Filtered inbox did not return both read and unread threads"))
                 return;
             if (!testRoot.require(items[0].threadId === "42" && items[0].unread && !items[0].participated && items[1].threadId === "43" && !items[1].unread && items[1].participated, "Filtered inbox lost read or participation status"))
                 return;
@@ -333,11 +333,11 @@ ShellRoot {
                     return;
                 if (!testRoot.require(testRoot.mutationErrors === 1 && testRoot.mutationMessages.length === 1 && testRoot.mutationMessages[0].threadId === "103" && testRoot.mutationMessages[0].unread, "Failed read did not restore the unread message"))
                     return;
-                if (!testRoot.require(mutations.doneThreadState["101"] && mutations.doneThreadState["102"], "Successful Done requests were not committed"))
+                if (!testRoot.require(Object.keys(mutations.pendingDoneMessagesByThread).length === 0 && Object.keys(mutations.pendingDoneThreadState).length === 0, "Successful Done requests were not committed"))
                     return;
                 testRoot.phase = "cancelMutation";
                 mutations.markThreadAsRead("101");
-                mutations.resetState(false);
+                mutations.resetState();
                 cancelledMutationWait.start();
             }
         }
@@ -421,7 +421,7 @@ ShellRoot {
         interval: 150
 
         onTriggered: {
-            if (!testRoot.require(!mutations.isBusy && mutations.doneThreadState["101"], "Reset lost confirmed state or retained pending work"))
+            if (!testRoot.require(!mutations.isBusy, "Reset retained pending work"))
                 return;
             testRoot.startAuthorChecks();
         }

@@ -1,26 +1,10 @@
-// CacheSerialization.test.js - covers cache format adapters and legacy migration.
+// CacheSerialization.test.js - covers cache format adapters and older cache files.
 
 "use strict";
 
 const assert = require("node:assert/strict");
 const { createRegistry, loadModule } = require("../../../audit/QmlJavaScript");
 const cache = loadModule("src/JS/Storage/CacheSerialization.js", createRegistry());
-
-const migrated = cache.normalizeDoneThreadState([" thread-a ", "", "thread-b", "thread-a"]);
-assert.deepEqual(Object.keys(migrated).sort(), ["thread-a", "thread-b"]);
-assert.deepEqual(JSON.parse(JSON.stringify(migrated["thread-a"])), {
-    source: "local",
-    updatedAt: "",
-    savedAt: 0
-});
-
-const normalized = cache.normalizeDoneThreadState({
-    " thread-c ": { source: "github", updatedAt: "2026-10-22T12:00:00Z", savedAt: 9 },
-    invalid: null,
-    array: []
-});
-assert.deepEqual(Object.keys(normalized), ["thread-c"]);
-assert.equal(normalized["thread-c"].source, "github");
 
 const payload = cache.decodePayload(
     {
@@ -33,7 +17,8 @@ const payload = cache.decodePayload(
     1
 );
 assert.equal(payload.lastFetched, 42);
-assert.equal(payload.doneThreadState["thread-a"].source, "local");
+// Done records written by earlier versions are dropped.
+assert.equal("doneThreadState" in payload, false);
 const scheduled = cache.decodePayload(
     { ...cache.emptyPayload(), version: 1, lastFetched: 1000, pollIntervalMs: 120000 },
     1
@@ -83,11 +68,4 @@ assert.equal(
     cache.avatarLocalUrl({ localUrl: "file:///cache/root/avatars/../outside.png" }, "/cache/root", "avatars"),
     ""
 );
-assert.deepEqual(
-    JSON.parse(JSON.stringify(cache.serializePayload({ ...payload, doneThreadState: ["thread-b"] }))).doneThreadState,
-    {
-        "thread-b": { source: "local", updatedAt: "", savedAt: 0 }
-    }
-);
-
 console.log("Cache serialization tests passed.");

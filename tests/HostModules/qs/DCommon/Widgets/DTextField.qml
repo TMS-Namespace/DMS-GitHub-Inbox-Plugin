@@ -7,4 +7,11 @@ TextInput {
     property bool passwordVisible: false
     property string placeholderText: ""
     property bool showPasswordToggle: false
+
+    signal focusStateChanged(bool hasFocus)
+
+    // Report whether the input holds keyboard focus.
+    function getActiveFocus() {
+        return activeFocus;
+    }
 }

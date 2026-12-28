@@ -40,7 +40,6 @@ Item {
     readonly property var cacheWorkerObject: cacheStorage.workerObject
     property var cachedAuthorFetchedAt: ({})
     property var cachedAuthorsByThread: ({})
-    property var cachedDoneThreadState: ({})
 
     // -- Exposed cached state -------------------------------------------------
     property var cachedMessages: []
@@ -67,12 +66,10 @@ Item {
         cachePayloadModel.authorsByThread = payload.authorsByThread;
         cachePayloadModel.authorFetchedAt = payload.authorFetchedAt;
         cachePayloadModel.avatarMap = payload.avatarMap;
-        cachePayloadModel.doneThreadState = payload.doneThreadState;
 
         cachedMessages = cachePayloadModel.notifications || [];
         cachedAuthorsByThread = cachePayloadModel.authorsByThread || ({});
         cachedAuthorFetchedAt = cachePayloadModel.authorFetchedAt || ({});
-        cachedDoneThreadState = cachePayloadModel.doneThreadState || ({});
         cachedTimestamp = cachePayloadModel.lastFetched || 0;
         cachedPollIntervalMs = cachePayloadModel.pollIntervalMs;
 
@@ -396,7 +393,6 @@ Item {
         cachePayloadModel.authorsByThread = cachedAuthorsByThread;
         cachePayloadModel.authorFetchedAt = cachedAuthorFetchedAt;
         cachePayloadModel.avatarMap = avatarMap;
-        cachePayloadModel.doneThreadState = cachedDoneThreadState;
 
         _cacheWriteSeq = _cacheWriteSeq + 1;
         if (!cache.cacheWorkerObject) {
@@ -408,7 +404,7 @@ Item {
             seq: _cacheWriteSeq,
             payload: CacheSerialization.serializePayload(cachePayloadModel)
         });
-        _profile("_writeToDisk.preparePayload", profileStart, "msgs=" + cachedMessages.length + " authors=" + Object.keys(cachedAuthorsByThread).length + " avatars=" + Object.keys(avatarMap).length + " done=" + Object.keys(cachedDoneThreadState).length);
+        _profile("_writeToDisk.preparePayload", profileStart, "msgs=" + cachedMessages.length + " authors=" + Object.keys(cachedAuthorsByThread).length + " avatars=" + Object.keys(avatarMap).length);
     }
     // Replace the full cached author map and schedule persistence.
     function bulkUpdateAuthors(authorsMap) {
@@ -428,7 +424,6 @@ Item {
         cachedMessages = [];
         cachedAuthorsByThread = ({});
         cachedAuthorFetchedAt = ({});
-        cachedDoneThreadState = ({});
         avatarLocalPaths = ({});
         cachedTimestamp = 0;
 
@@ -575,11 +570,6 @@ Item {
             return;
         _pendingChangedAuthors = nextPending;
         metadataFlushTimer.restart();
-    }
-    // Normalize the Done-state map before scheduling its persistence.
-    function updateDoneThreadState(state) {
-        cachedDoneThreadState = CacheSerialization.normalizeDoneThreadState(state);
-        _queueSave();
     }
 
     // -- Inbox Messages -------------------------------------------------------

@@ -4,6 +4,7 @@ import QtQuick
 
 Item {
     property int defaultValue: 0
+    property string description: ""
     required property string label
     property int maximum: 0
     property int minimum: 0

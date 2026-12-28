@@ -9,7 +9,6 @@ import ".."
 Item {
     id: service
 
-    property real baselineUpdatedAtMs: 0
     property var cacheCoordinator: null
     property real errorNotificationAt: 0
     property string errorNotificationText: ""
@@ -22,19 +21,25 @@ Item {
     function clearPending() {
         pendingMessages = [];
     }
-    // Compare message UTC activity timestamps with the prior successful baseline.
-    function detectNewMessages(items, doneThreadState) {
-        if (!notificationsEnabled || baselineUpdatedAtMs <= 0)
+    // Report unread threads with activity the cache lacks; older threads entering the page window are not new.
+    function detectNewMessages(cachedItems, items) {
+        let cached = cachedItems || [];
+        // An empty cache is a first run.
+        if (!notificationsEnabled || cached.length === 0)
             return [];
 
-        let candidates = messageState.filterDoneMessages(items || [], doneThreadState || ({}));
-        let result = [];
-        for (let index = 0; index < candidates.length; index++) {
-            let message = candidates[index];
-            if (message && message.threadId && message.unread && messageState.messageUpdatedAtMs(message) > baselineUpdatedAtMs)
-                result.push(message);
-        }
-        return result;
+        let cachedByThread = {};
+        for (let message of cached)
+            cachedByThread[message.threadId] = message;
+        let oldestCachedMs = messageState.oldestMessageUpdatedAtMs(cached);
+
+        return (items || []).filter(message => {
+            if (!message || !message.threadId || !message.unread)
+                return false;
+            let previous = cachedByThread[message.threadId];
+            let seenMs = previous ? messageState.messageUpdatedAtMs(previous) : oldestCachedMs;
+            return messageState.messageUpdatedAtMs(message) > seenMs;
+        });
     }
     // Wait until visible message updates settle before dispatching the pending notification batch.
     function flushIfReady(popoutVisible, viewApplyRunning, pendingViewCount) {
@@ -109,9 +114,8 @@ Item {
         if (messages && messages.length > 0)
             pendingMessages = messages;
     }
-    // Clear the activity baseline, error-notification cooldown and pending notification batch.
+    // Clear the error-notification cooldown and pending notification batch.
     function reset() {
-        baselineUpdatedAtMs = 0;
         errorNotificationAt = 0;
         errorNotificationText = "";
         clearPending();
@@ -149,10 +153,6 @@ Item {
                 command: command,
                 running: true
             });
-    }
-    // Track newest message activity rather than the time its response was received.
-    function setBaseline(items) {
-        baselineUpdatedAtMs = messageState.latestMessageUpdatedAtMs(items || []);
     }
 
     Component {

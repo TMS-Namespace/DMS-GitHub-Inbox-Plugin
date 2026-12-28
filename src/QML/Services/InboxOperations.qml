@@ -9,8 +9,6 @@ import ".."
 Item {
     id: operations
 
-    property alias doneThreadState: operationState.doneThreadState
-    readonly property var effectiveDoneThreadState: operationState.effectiveDoneThreadState
     readonly property bool isBusy: mutationService.isOperating || mutationQueue.hasPending
     property bool isLoading: false
     property alias isOperating: mutationService.isOperating
@@ -76,20 +74,12 @@ Item {
     function buildMutationCommand(method, url, payloadJson) {
         return mutationService.buildMutationCommand(method, url, payloadJson);
     }
-    // Clear local Done records when GitHub returns a reopened thread.
-    function clearReturnedDoneThreadState(messages) {
-        operationState.clearReturnedDoneThreadState(messages);
-    }
 
     // Request GitHub's all-read action when no fetch or mutation is active.
     function markAllAsRead() {
         if (!_canStartPublicOperation())
             return;
         _runProviderMutation(providerApi ? providerApi.buildMarkAllReadRequest() : null, "all_read", "", "");
-    }
-    // Mark inferred or explicit messages Done in local state.
-    function markMessagesLocallyDone(messages, source) {
-        operationState.markMessagesLocallyDone(messages, source);
     }
 
     // Request GitHub's repository-read action when no fetch or mutation is active.
@@ -150,10 +140,6 @@ Item {
         _addPendingDoneThreadIds([threadId]);
         _queueThreadDoneSync([threadId]);
     }
-    // Mark thread IDs Done locally when no message records are available.
-    function markThreadIdsLocallyDone(threadIds, source) {
-        operationState.markThreadIdsLocallyDone(threadIds, source);
-    }
 
     // Mark an opened thread read immediately and queue its remote read request.
     function markThreadReadAfterOpen(threadId) {
@@ -203,19 +189,11 @@ Item {
         if (threadId)
             _runProviderMutation(providerApi ? providerApi.buildThreadActionRequest("read", threadId) : null, "thread_read_sync", threadId, "");
     }
-    // Remove Done records outside the configured retention period.
-    function pruneDoneThreadState(retentionMs) {
-        operationState.pruneDoneThreadState(retentionMs);
-    }
     // Invalidate active requests and clear queued and optimistic work.
-    function resetState(clearDoneState) {
+    function resetState() {
         mutationService.reset();
         mutationQueue.reset();
-        operationState.reset(clearDoneState);
-    }
-    // Restore confirmed Done records from the cache.
-    function setDoneThreadState(state) {
-        operationState.setDoneThreadState(state);
+        operationState.reset();
     }
 
     visible: false

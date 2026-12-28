@@ -66,6 +66,10 @@ ShellRoot {
         visible: true
         width: 640
 
+        // Takes keyboard focus away from the token field, as clicking another control does.
+        Item {
+            id: otherControl
+        }
         DButton {
             id: defaultCacheButton
 
@@ -303,15 +307,27 @@ ShellRoot {
                 let tokenStatus = checks.find(tokenEditor, "githubTokenStatus");
                 if (!checks.require(tokenInput.text === "  ghp_short  " && tokenStatus.text.length > 0 && tokenInput.isError, "Live validation was missing or changed the draft"))
                     return;
-                tokenInput.setFocus(false);
-                if (!checks.require(tokenInput.text === "ghp_short" && tokenInput.isError && tokenStatus.text.length > 0 && checks.tokenEdits === 1, "Native focus loss did not trim and validate exactly once"))
+                // Showing and masking the token moves focus inside the field, which must not commit the draft.
+                tokenInput.passwordVisible = true;
+                tokenInput.passwordVisible = false;
+                checks.phase = 2;
+            } else if (checks.phase === 2) {
+                let tokenInput = checks.find(tokenEditor, "githubTokenInput");
+                if (!checks.require(tokenInput.getActiveFocus() && tokenInput.text === "  ghp_short  ", "Toggling token visibility committed the draft"))
+                    return;
+                otherControl.forceActiveFocus();
+                checks.phase = 3;
+            } else if (checks.phase === 3) {
+                let tokenInput = checks.find(tokenEditor, "githubTokenInput");
+                let tokenStatus = checks.find(tokenEditor, "githubTokenStatus");
+                if (!checks.require(!tokenInput.getActiveFocus() && tokenInput.text === "ghp_short" && tokenInput.isError && tokenStatus.text.length > 0 && checks.tokenEdits === 1, "Native focus loss did not trim and validate exactly once"))
                     return;
                 if (!checks.require(scroller.contentY > 0, "Moving the native thumb did not scroll content"))
                     return;
                 scroller.contentY = 0;
                 window.height = 450;
                 window.width = 360;
-                checks.phase = 2;
+                checks.phase = 4;
             } else {
                 let tokenStatus = checks.find(tokenEditor, "githubTokenStatus");
                 if (!checks.require(tokenStatus.text.length > 0 && tokenStatus.visible, "Committed validation feedback disappeared"))

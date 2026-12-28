@@ -11,8 +11,10 @@ const repositoryRoot = path.resolve(__dirname, "..");
 const javascriptTests = [
     "tests/CommentAudit.test.js",
     "tests/HostContracts.test.js",
+    "tests/FindDmsSource.test.js",
     "tests/SetupSymlink.test.js",
     "tests/TestEnvironment.test.js",
+    "tests/QML/BackgroundWorkers/FetchInbox.test.js",
     "tests/RunnerWarnings.test.js",
     "tests/JS/Contracts/ProviderContracts.test.js",
     "tests/JS/Contracts/PluginError.test.js",

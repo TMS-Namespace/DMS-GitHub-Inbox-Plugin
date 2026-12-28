@@ -6,8 +6,7 @@ import "../../../src/QML/Services"
 
 TestCase {
     function init() {
-        operations.resetState(true);
-        operations.doneThreadState = ({});
+        operations.resetState();
         operations.pendingDoneThreadState = ({});
         operations.pendingReadMessagesByThread = ({});
         operations.pendingDoneMessagesByThread = ({});
@@ -65,62 +64,8 @@ TestCase {
 
         hidden = operations.applyResult("thread_done", "thread-a", "", messages, []);
         operations.applyResult("thread_done_sync", "thread-a", "", hidden.items, []);
-        compare(operations.doneThreadState["thread-a"].source, "local");
+        compare(operations.pendingDoneThreadState["thread-a"], undefined);
         compare(operations.pendingDoneMessagesByThread["thread-a"], undefined);
-    }
-    function test_inferredDoneAndOldEntriesAreReconciled() {
-        operations.setDoneThreadState({
-            inferred: {
-                source: "github_missing_from_complete_refresh",
-                updatedAt: "",
-                savedAt: Date.now()
-            },
-            old: {
-                source: "local",
-                updatedAt: "",
-                savedAt: Date.now() - 10000
-            },
-            recent: {
-                source: "local",
-                updatedAt: "",
-                savedAt: Date.now()
-            }
-        });
-        operations.clearReturnedDoneThreadState([
-            {
-                threadId: "inferred",
-                updatedAtMs: Date.now()
-            }
-        ]);
-        compare(operations.doneThreadState.inferred, undefined);
-
-        operations.pruneDoneThreadState(5000);
-        compare(operations.doneThreadState.old, undefined);
-        verify(operations.doneThreadState.recent);
-    }
-    function test_localDoneClearsOnlyAfterNewerActivity() {
-        operations.markMessagesLocallyDone([
-            {
-                threadId: "thread-a",
-                updatedAt: "2026-06-01T12:00:00Z"
-            }
-        ], "local");
-        let sameActivity = Date.parse("2026-06-01T12:00:00Z");
-        operations.clearReturnedDoneThreadState([
-            {
-                threadId: "thread-a",
-                updatedAtMs: sameActivity
-            }
-        ]);
-        verify(operations.doneThreadState["thread-a"]);
-
-        operations.clearReturnedDoneThreadState([
-            {
-                threadId: "thread-a",
-                updatedAtMs: sameActivity + 1
-            }
-        ]);
-        compare(operations.doneThreadState["thread-a"], undefined);
     }
     function test_mutationCommandReadsAuthorizationHeaderFromStdin() {
         operations.providerApi = {
@@ -177,35 +122,10 @@ TestCase {
         compare(rolledBack.items[1].unread, true);
         compare(operations.pendingReadMessagesByThread["thread-a"], undefined);
     }
-    function test_unchangedDoneReconciliationDoesNotPublishUpdates() {
-        operations.setDoneThreadState({
-            "thread-a": {
-                source: "local",
-                updatedAt: "2026-06-01T12:00:00Z",
-                savedAt: 1
-            }
-        });
-        doneStateChanges.clear();
-        operations.clearReturnedDoneThreadState([
-            {
-                threadId: "thread-a",
-                updatedAt: "2026-06-01T12:00:00Z"
-            }
-        ]);
-        operations.pruneDoneThreadState(100000000000);
-        compare(doneStateChanges.count, 0);
-        verify(operations.doneThreadState["thread-a"]);
-    }
 
     name: "InboxOperations"
 
     InboxOperations {
         id: operations
-    }
-    SignalSpy {
-        id: doneStateChanges
-
-        signalName: "doneThreadStateChanged"
-        target: operations
     }
 }

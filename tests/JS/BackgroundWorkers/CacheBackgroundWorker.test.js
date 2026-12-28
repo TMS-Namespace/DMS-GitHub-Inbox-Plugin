@@ -19,8 +19,7 @@ const validCache = {
     notifications: [],
     authorsByThread: {},
     authorFetchedAt: {},
-    avatarMap: {},
-    doneThreadState: {}
+    avatarMap: {}
 };
 workerScript.onMessage({ action: "parseCache", seq: 1, text: JSON.stringify(validCache) });
 assert.equal(sentMessages.pop().data.version, 1);

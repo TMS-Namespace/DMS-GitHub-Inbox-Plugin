@@ -18,12 +18,11 @@ Item {
 
     // -- State ----------------------------------------------------------------
     property bool isLoading: false
-    property bool lastFetchWasComplete: false
+    property int maxPages: GitHubConstants.defaultFetchPageLimit
     property int parseRequestSeq: 0
     property var parserWorker: null
     property bool parserWorkerEnabled: true
     property var providerApi: null
-    property real targetOldestVisibleUpdatedAtMs: 0
 
     // -- Configuration --------------------------------------------------------
     property string token: ""
@@ -80,13 +79,14 @@ Item {
     function _perfLog(label) {
         PluginLogger.debug("InboxBackgroundWorker", label);
     }
-    // Build paginated inbox and participation fetches, stopping at the cached time boundary or page cap.
-    function buildDynamicFetchCommand(targetOldestMs, maxPages) {
+    // Build paginated inbox and participation fetches, each stopping at its last page or the page limit.
+    function buildDynamicFetchCommand(pageLimit) {
         // Dux v2's dms dl cannot read headers from stdin or a file; curl -H @- avoids exposing the token in argv.
         let retryPolicy = providerApi.getRetryPolicy();
-        let script = "" + "IFS= read -r token || exit 1\n" + "split=$1\n" + "page_size=$2\n" + "target_oldest_ms=$3\n" + "max_pages=$4\n" + "connect_timeout=$5\n" + "max_time=$6\n" + "accept_header=$7\n" + "api_version=$8\n" + "inbox_url=$9\n" + "http2_retries=${10}\n" + "http2_retry_delay_base_seconds=${11}\n" + "curl_retry_count=${12}\n" + "curl_retry_max_time=${13}\n" + "command -v jq >/dev/null 2>&1 || exit 127\n" + "retry_count=0\n" + "fetch_page() {\n" + "  page_url=$1\n" + "  attempts=0\n" + "  while :; do\n" + "    body=$(printf 'Authorization: token %s\\n' \"$token\" | curl -f -sS -L --connect-timeout \"$connect_timeout\" --max-time \"$max_time\" --retry \"$curl_retry_count\" --retry-connrefused --retry-max-time \"$curl_retry_max_time\" -H \"Accept: $accept_header\" -H \"X-GitHub-Api-Version: $api_version\" -H @- \"$page_url\")\n" + "    status=$?\n" + "    if [ \"$status\" -eq 0 ]; then return 0; fi\n" + "    if [ \"$status\" -ne 92 ] || [ \"$attempts\" -ge \"$http2_retries\" ]; then return \"$status\"; fi\n" + "    retry_delay_seconds=$((http2_retry_delay_base_seconds << attempts))\n" + "    sleep \"$retry_delay_seconds\" || return $?\n" + "    attempts=$((attempts + 1))\n" + "    retry_count=$((retry_count + 1))\n" + "  done\n" + "}\n" + "base_query=\"per_page=${page_size}&all=true&is_done=false\"\n" + "all_base_url=\"${inbox_url}?${base_query}\"\n" + "participating_base_url=\"${all_base_url}&participating=true\"\n" + "page=1\n" + "pages=0\n" + "while [ \"$page\" -le \"$max_pages\" ]; do\n" + "  fetch_page \"${all_base_url}&page=${page}\" || exit $?\n" + "  printf '%s\\n%s\\n' \"$body\" \"$split\"\n" + "  pages=$page\n" + "  length=$(printf '%s\\n' \"$body\" | jq 'if type == \"array\" then length else -1 end') || exit $?\n" + "  if [ \"$length\" -lt 0 ]; then exit 22; fi\n" + "  if [ \"$length\" -lt \"$page_size\" ]; then break; fi\n" + "  if [ \"$target_oldest_ms\" -gt 0 ]; then\n" + "    oldest_sec=$(printf '%s\\n' \"$body\" | jq '[.[].updated_at | fromdateiso8601?] | min // 0') || exit $?\n" + "    oldest_ms=$((oldest_sec * 1000))\n" + "    if [ \"$oldest_ms\" -gt 0 ] && [ \"$oldest_ms\" -le \"$target_oldest_ms\" ]; then break; fi\n" + "  fi\n" + "  page=$((page + 1))\n" + "done\n" + "p_page=1\n" + "while [ \"$p_page\" -le \"$pages\" ]; do\n" + "  fetch_page \"${participating_base_url}&page=${p_page}\" || exit $?\n" + "  printf '%s\\n%s\\n' \"$body\" \"$split\"\n" + "  p_page=$((p_page + 1))\n" + "done\n" + "printf '__GH_FETCH_PAGES=%s\\n__GH_FETCH_RETRIES=%s\\n' \"$pages\" \"$retry_count\" >&2\n";
+        // Local path of the script; the URL form percent-encodes spaces.
+        let scriptPath = decodeURIComponent(String(Qt.resolvedUrl("FetchInbox.sh")).replace("file://", ""));
 
-        return ["bash", "-c", script, "github-inbox-fetch", fetchSplitToken, String(GitHubConstants.messagesApiPageSize), String(targetOldestMs), String(maxPages), String(GitHubConstants.curlConnectTimeoutSeconds), String(GitHubConstants.curlMaxTimeSeconds), GitHubConstants.httpAcceptHeader, GitHubConstants.githubApiVersionHeader, providerApi.buildInboxUrl(), String(retryPolicy.http2RetryCount), String(retryPolicy.http2RetryDelayBaseSeconds), String(retryPolicy.retryCount), String(retryPolicy.maximumRetryTimeSeconds)];
+        return ["bash", scriptPath, fetchSplitToken, String(GitHubConstants.messagesApiPageSize), String(pageLimit), String(GitHubConstants.curlConnectTimeoutSeconds), String(GitHubConstants.curlMaxTimeSeconds), GitHubConstants.httpAcceptHeader, GitHubConstants.githubApiVersionHeader, providerApi.buildInboxUrl(), String(retryPolicy.http2RetryCount), String(retryPolicy.http2RetryDelayBaseSeconds), String(retryPolicy.retryCount), String(retryPolicy.maximumRetryTimeSeconds)];
     }
     // Invalidate pending generations so obsolete responses cannot enter current state.
     function cancel() {
@@ -111,14 +111,11 @@ Item {
         }
 
         isLoading = true;
-        lastFetchWasComplete = false;
         let generation = fetchGeneration;
         ApiCallStats.resetSession();
 
-        let targetOldest = Math.max(0, Math.floor(targetOldestVisibleUpdatedAtMs || 0));
-        let maxPages = targetOldest > 0 ? GitHubConstants.dynamicFetchMaxPages : GitHubConstants.firstRunFetchPageCount;
-        let command = buildDynamicFetchCommand(targetOldest, maxPages);
-        _perfLog("fetch --- spawning curl, targetOldestMs=" + targetOldest + " maxPages=" + maxPages);
+        let command = buildDynamicFetchCommand(maxPages);
+        _perfLog("fetch --- spawning curl, maxPages=" + maxPages);
         fetchComponentDef.createObject(fetcher, {
             generation: generation,
             requestToken: token,
@@ -188,9 +185,10 @@ Item {
                 let nextSeq = fetcher.parseRequestSeq + 1;
                 fetcher.parseRequestSeq = nextSeq;
                 let pageCount = fetcher._parseFetchMarker(fetchProcess._stderrLines, "__GH_FETCH_PAGES=");
+                let participatingPageCount = fetcher._parseFetchMarker(fetchProcess._stderrLines, "__GH_FETCH_PARTICIPATING_PAGES=");
                 let retryCount = fetcher._parseFetchMarker(fetchProcess._stderrLines, "__GH_FETCH_RETRIES=");
                 if (pageCount > 0)
-                    ApiCallStats.recordCalls(pageCount * 2 + retryCount);
+                    ApiCallStats.recordCalls(pageCount + participatingPageCount + retryCount);
                 fetcher._perfLog("curl done, sending payload to WorkerScript (len=" + (fetchProcess._chunks.join("\n").length) + ")");
                 if (!fetcher.parserWorker) {
                     fetcher.isLoading = false;
@@ -204,8 +202,7 @@ Item {
                     payloadText: fetchProcess._chunks.join("\n") + "\n",
                     separator: fetcher.fetchSplitToken,
                     allSegmentCount: pageCount,
-                    targetOldestVisibleUpdatedAtMs: fetcher.targetOldestVisibleUpdatedAtMs,
-                    pageSize: GitHubConstants.messagesApiPageSize,
+                    participatingSegmentCount: participatingPageCount,
                     chunkSize: GitHubConstants.messagesParseChunkSize
                 });
 
@@ -250,7 +247,6 @@ Item {
                     if (message.phase === "begin") {
                         let totalCount = parseInt(message.totalCount || 0);
                         let unreadCount = parseInt(message.unreadCount || 0);
-                        fetcher.lastFetchWasComplete = !!message.isComplete;
                         fetcher.fetchBegin(totalCount, unreadCount);
 
                         if (totalCount === 0) {

@@ -11,8 +11,7 @@ function createParser(errorContract) {
         payloadText,
         separator,
         allSegmentCount,
-        pageSize,
-        targetOldestVisibleUpdatedAtMs
+        participatingSegmentCount
     ) {
         var splitToken = separator || "__GH_PARTICIPATING_SPLIT__";
         var marker = "\n" + splitToken + "\n";
@@ -40,7 +39,10 @@ function createParser(errorContract) {
             if (count < 1) count = 1;
         }
 
-        var expectedSegmentCount = count * 2;
+        var participatingCount = parseInt(participatingSegmentCount || 0);
+        if (isNaN(participatingCount) || participatingCount < 1) participatingCount = count;
+
+        var expectedSegmentCount = count + participatingCount;
         if (segments.length < expectedSegmentCount) {
             throw errorContract.create(
                 "GitHub returned an incomplete notification response.",
@@ -51,36 +53,18 @@ function createParser(errorContract) {
 
         var allSegments = segments.slice(0, Math.min(count, segments.length));
         var participatingSegments = segments.slice(Math.min(count, segments.length));
-        var expectedPageSize = parseInt(pageSize || 50);
-        if (isNaN(expectedPageSize) || expectedPageSize < 1) expectedPageSize = 50;
-
         var allItemsByThread = {};
         var participationMap = {};
-        var isComplete = false;
-        var targetOldestMs = parseInt(targetOldestVisibleUpdatedAtMs || 0);
-        if (isNaN(targetOldestMs)) targetOldestMs = 0;
-        var oldestFetchedMs = 0;
 
         for (var allIndex = 0; allIndex < allSegments.length; allIndex++) {
             var allParsed = parseMessagesPayload(allSegments[allIndex]);
             if (allParsed.error) return allParsed;
-            if (allIndex === allSegments.length - 1) isComplete = allParsed.items.length < expectedPageSize;
             for (var allItemIndex = 0; allItemIndex < allParsed.items.length; allItemIndex++) {
                 var allItem = allParsed.items[allItemIndex];
                 if (!allItem.threadId) continue;
-                var updatedAtMs = allItem.updatedAtMs || 0;
-                if (updatedAtMs && (oldestFetchedMs === 0 || updatedAtMs < oldestFetchedMs))
-                    oldestFetchedMs = updatedAtMs;
                 if (!allItemsByThread[allItem.threadId]) allItemsByThread[allItem.threadId] = allItem;
             }
         }
-
-        // A bounded fetch is authoritative for pseudo-Done reconciliation only once
-        // its oldest returned `updated_at` reaches the oldest cached visible thread.
-        // Widget._applyFetchedMessages reconciles that window through InboxMessageState.
-        // GitHub pagination reference:
-        // https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api
-        if (!isComplete && targetOldestMs > 0 && oldestFetchedMs > 0) isComplete = oldestFetchedMs <= targetOldestMs;
 
         for (var partIndex = 0; partIndex < participatingSegments.length; partIndex++) {
             var partParsed = parseMessagesPayload(participatingSegments[partIndex]);
@@ -107,8 +91,7 @@ function createParser(errorContract) {
 
         return {
             items: mergedItems,
-            unreadCount: mergedItems.filter((item) => item.unread).length,
-            isComplete: isComplete
+            unreadCount: mergedItems.filter((item) => item.unread).length
         };
     }
 

@@ -24,6 +24,49 @@ TestCase {
             workerScriptsEnabled: false
         });
     }
+    // Find one of the widget's internal services by a function only it offers.
+    function serviceWith(widget, functionName) {
+        let service = Array.from(widget.resources).concat(Array.from(widget.children)).find(child => typeof child[functionName] === "function");
+        verify(service, "Missing service with " + functionName);
+        return service;
+    }
+    // The cache keeps a thread until GitHub confirms Done, and each fetch replaces it.
+    function test_cacheFollowsConfirmedDoneAndFetchedThreads() {
+        let widget = createWidget();
+        let cache = serviceWith(widget, "loadCachedState");
+        let operations = serviceWith(widget, "markThreadDone");
+        let cachedIds = () => cache.loadCachedState().messages.map(message => message.threadId).sort();
+        widget.inboxMessages = [
+            {
+                threadId: "done",
+                unread: true,
+                updatedAtMs: 200
+            },
+            {
+                threadId: "kept",
+                unread: true,
+                updatedAtMs: 100
+            }
+        ];
+
+        operations.operationApplied("thread_done", "done", "", []);
+        compare(widget.inboxMessages.length, 1);
+        compare(cachedIds(), ["done", "kept"]);
+        operations.operationApplied("thread_done_sync", "done", "", []);
+        compare(cachedIds(), ["kept"]);
+
+        widget._applyFetchedMessages([
+            {
+                threadId: "fetched",
+                unread: false,
+                updatedAtMs: 50
+            }
+        ]);
+        compare(cachedIds(), ["fetched"]);
+        widget._applyFetchedMessages([]);
+        compare(cachedIds(), []);
+        widget.destroy();
+    }
     // Opening the host popup must immediately expose messages loaded while it was closed.
     function test_openPopupDisplaysCachedMessages() {
         let widget = createWidget();

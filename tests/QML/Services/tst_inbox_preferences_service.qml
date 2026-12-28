@@ -8,6 +8,18 @@ TestCase {
     function init() {
         fakePluginService.writes = [];
     }
+    function test_fetchPageLimitDefaultsAndStaysInRange() {
+        preferences.pluginData = ({});
+        compare(preferences.fetchPageLimit, 5);
+        preferences.pluginData = ({
+                fetchPageLimit: 500
+            });
+        compare(preferences.fetchPageLimit, 50);
+        preferences.pluginData = ({
+                fetchPageLimit: 0
+            });
+        compare(preferences.fetchPageLimit, 1);
+    }
     function test_invalidPluginDataUsesSafeDefaultsAndClampsNumbers() {
         preferences.pluginData = ({
                 groupItemLimit: "999",

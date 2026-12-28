@@ -13,6 +13,7 @@ try {
     assert.notEqual(environment.XDG_CACHE_HOME, process.env.XDG_CACHE_HOME);
     assert.equal(environment.HOME, process.env.HOME);
     assert.equal(environment.QT_FATAL_WARNINGS, "0");
+    assert.equal(environment.NO_COLOR, "1");
     assert.equal(spawnSync("secret-tool", ["lookup"], { env: environment }).status, 1);
     assert.equal(spawnSync("secret-tool", ["store"], { env: environment, input: "test-only" }).status, 0);
     assert.equal(spawnSync("dms", ["notify", "Test"], { env: environment }).status, 0);

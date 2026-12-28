@@ -17,7 +17,7 @@ A [Dux Shell (DMS)](https://github.com/duxlabs-dev/dux-shell) widget plugin that
 - Excludes notifications marked Done on GitHub.
 - Open a thread source, repository page, or author's page directly in your browser.
 - Mark a single thread, a group of threads, or all threads as read/done.
-- Configurable refresh interval.
+- Configurable refresh interval and number of pages to load.
 - Configurable popup item limit and title line count.
 - Show a `DMS` notification for new incoming threads.
 - Filter options:
@@ -57,7 +57,9 @@ This plugin uses a **GitHub classic personal access token**, which can be create
 ## Version History
 
 - Unreleased
-  - Fix: Exclude Done notifications from GitHub inbox refreshes.
+  - New: Setting for the number of inbox pages to fetch.
+  - Fix: Adapt to new `Dux v2.2` behavior.
+  - Improvement: GitHub finally fixed their API [`is_done` filter](https://skmtc.dev/github/apis/rest/revisions/2dc97f59b324/changelog). So there is no need anymore for the heuristic analysis of what is done that we had before as a workaround (thanks to [wuzzeb](https://github.com/wuzzeb)).
 - v2.0.0 :
   - New: Added setting button in top bar.
   - Improvement: Migration to `Dux API v2`.

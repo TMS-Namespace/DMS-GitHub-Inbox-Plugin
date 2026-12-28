@@ -61,6 +61,15 @@ Column {
                 ]
                 settingKey: "pollInterval"
             }
+            SliderSetting {
+                defaultValue: GitHubConstants.defaultFetchPageLimit
+                description: "Max pages to load, each can contain up to 50 not yet done inbox messages. Reduce this limit when refreshing is done too frequently, to avoid hitting GitHub API rate limits."
+                label: "Pages to load"
+                maximum: GitHubConstants.maxFetchPageLimit
+                minimum: GitHubConstants.minFetchPageLimit
+                objectName: "fetchPageLimitSetting"
+                settingKey: "fetchPageLimit"
+            }
             ToggleSetting {
                 defaultValue: GitHubConstants.defaultEnableNotifications
                 description: "Show a system notification when new inbox messages arrive"

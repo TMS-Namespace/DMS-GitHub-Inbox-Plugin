@@ -5,6 +5,7 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { findDmsSource } = require("../audit/FindDmsSource");
 
 // Keep the real Qt runtime while replacing commands that would reach credentials, the network or the desktop.
 function createTestEnvironment() {
@@ -31,8 +32,7 @@ function createTestEnvironment() {
             ],
             authorsByThread: { 42: [{ login: "good", avatarUrl: "https://example.invalid/remote.png" }] },
             authorFetchedAt: {},
-            avatarMap: { good: { localFile: "good.png" }, bad: { localFile: "bad.png" } },
-            doneThreadState: {}
+            avatarMap: { good: { localFile: "good.png" }, bad: { localFile: "bad.png" } }
         })
     );
     fs.writeFileSync(
@@ -61,7 +61,7 @@ function createTestEnvironment() {
     // Exercise real shared widgets separately; keep deterministic host-service doubles around them.
     const duxRoot = path.join(directory, "dux");
     fs.mkdirSync(duxRoot);
-    const hostRoot = process.env.DMS_SOURCE_ROOT || "/usr/share/quickshell/dms";
+    const hostRoot = findDmsSource();
     fs.symlinkSync(path.join(hostRoot, "DCommon"), path.join(duxRoot, "DCommon"), "dir");
     for (const name of ["Common", "Modules", "Services"])
         fs.symlinkSync(path.resolve(__dirname, "HostModules/qs", name), path.join(duxRoot, name), "dir");
@@ -132,7 +132,9 @@ exit 99
             GITHUB_INBOX_BLOCKED_REQUESTS: blockedRequestsPath,
             QT_QPA_PLATFORM: "offscreen",
             QT_QPA_PLATFORMTHEME: "generic",
-            QT_FATAL_WARNINGS: "0"
+            QT_FATAL_WARNINGS: "0",
+            // The runner matches the one allowed Qt warning by its exact text, without colour codes.
+            NO_COLOR: "1"
         },
         // Unexpected process-level network requests are reported as test failures after Qt exits.
         blockedRequests() {

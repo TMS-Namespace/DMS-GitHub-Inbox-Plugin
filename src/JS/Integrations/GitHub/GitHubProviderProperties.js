@@ -17,8 +17,8 @@ function create(providerProperties) {
     properties.messagesPerPage = 50;
     properties.minPollIntervalSeconds = 60;
     properties.defaultPollIntervalSeconds = 120;
-    properties.firstRunPageLimit = 3;
-    properties.maximumPageLimit = 20;
+    properties.defaultPageLimit = 5;
+    properties.maximumPageLimit = 50;
     properties.maximumConcurrentRequests = 3;
     properties.http2RetryCount = 2;
     properties.http2RetryDelayBaseSeconds = 1;

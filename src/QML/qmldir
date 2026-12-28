@@ -25,7 +25,6 @@ Author 1.0 Contracts/Author.qml
 AvatarCacheEntry 1.0 Contracts/AvatarCacheEntry.qml
 CachedState 1.0 Contracts/CachedState.qml
 CachePayload 1.0 Contracts/CachePayload.qml
-DoneThreadState 1.0 Contracts/DoneThreadState.qml
 DateGroupingGroup 1.0 Contracts/DateGroupingGroup.qml
 InboxMessage 1.0 Contracts/InboxMessage.qml
 RepoGroupingGroup 1.0 Contracts/RepoGroupingGroup.qml
