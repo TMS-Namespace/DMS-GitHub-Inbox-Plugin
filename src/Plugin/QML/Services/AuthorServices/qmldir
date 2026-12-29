@@ -1,0 +1,5 @@
+AvatarPropagationService 1.0 AvatarPropagationService.qml
+AvatarPreloader 1.0 AvatarPreloader.qml
+AuthorMergeService 1.0 AuthorMergeService.qml
+AuthorRequestService 1.0 AuthorRequestService.qml
+AuthorPrefetchService 1.0 AuthorPrefetchService.qml

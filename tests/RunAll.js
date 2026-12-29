@@ -3,30 +3,41 @@
 "use strict";
 
 const childProcess = require("node:child_process");
+const fs = require("node:fs");
 const path = require("node:path");
-const { unexpectedWarnings, nativeWarnings } = require("../audit/QmlWarnings");
-const { createTestEnvironment } = require("./TestEnvironment");
+const { unexpectedWarnings, nativeWarnings } = require("./Helpers/QmlWarnings");
+const { createTestEnvironment } = require("./Helpers/TestEnvironment");
 
 const repositoryRoot = path.resolve(__dirname, "..");
-const javascriptTests = [
-    "tests/CommentAudit.test.js",
-    "tests/HostContracts.test.js",
-    "tests/FindDmsSource.test.js",
-    "tests/SetupSymlink.test.js",
-    "tests/TestEnvironment.test.js",
-    "tests/QML/BackgroundWorkers/FetchInbox.test.js",
-    "tests/RunnerWarnings.test.js",
-    "tests/JS/Contracts/ProviderContracts.test.js",
-    "tests/JS/Contracts/PluginError.test.js",
-    "tests/JS/Integrations/GitHub/GitHubHelpers.test.js",
-    "tests/JS/Integrations/GitHub/AuthorTools.test.js",
-    "tests/JS/Helpers/CacheCommands.test.js",
-    "tests/JS/Helpers/InboxOperationRules.test.js",
-    "tests/JS/Helpers/CalendarTime.test.js",
-    "tests/JS/Storage/CacheSerialization.test.js",
-    "tests/JS/Integrations/GitHub/InboxParserBackgroundWorker.test.js",
-    "tests/JS/BackgroundWorkers/CacheBackgroundWorker.test.js"
-];
+const liveFolder = "tests/Integration/Live/";
+// Time limits in milliseconds for the native runtime processes, and the output size they may print.
+const CONTROL_TIMEOUT_MS = 10000;
+const RUNTIME_TIMEOUT_MS = 20000;
+const DUX_CONTROLS_TIMEOUT_MS = 15000;
+const BYTES_PER_MEBIBYTE = 1048576;
+const MAXIMUM_OUTPUT_MEBIBYTES = 16;
+
+// Return every file under a folder whose name ends with the suffix, as repository-relative paths in a stable order.
+function findTestFiles(directory, suffix) {
+    const found = [];
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const location = path.join(directory, entry.name);
+        if (entry.isDirectory()) found.push(...findTestFiles(location, suffix));
+        else if (entry.name.endsWith(suffix))
+            found.push(path.relative(repositoryRoot, location).split(path.sep).join("/"));
+    }
+    return found.sort();
+}
+
+// Live tests call real services, so they run only when requested with --live.
+const javascriptTests = findTestFiles(path.join(repositoryRoot, "tests"), ".test.js").filter(
+    (testPath) => !testPath.startsWith(liveFolder)
+);
+const liveTests = findTestFiles(path.join(repositoryRoot, "tests/Integration/Live"), ".test.js");
+// The QML runner takes one file per run, so each suite gets its own process and no state carries over.
+const qmlTests = findTestFiles(path.join(repositoryRoot, "tests/Integration"), ".test.qml").filter(
+    (testPath) => !testPath.startsWith(liveFolder)
+);
 
 for (const testPath of javascriptTests) {
     const result = childProcess.spawnSync(process.execPath, [testPath], {
@@ -37,15 +48,13 @@ for (const testPath of javascriptTests) {
 }
 
 if (process.argv.includes("--live")) {
-    const liveTest = childProcess.spawnSync(
-        process.execPath,
-        ["tests/JS/Integrations/GitHub/Notifications.live.test.js"],
-        {
+    for (const testPath of liveTests) {
+        const liveTest = childProcess.spawnSync(process.execPath, [testPath], {
             cwd: repositoryRoot,
             stdio: "inherit"
-        }
-    );
-    if (liveTest.status !== 0) process.exit(liveTest.status || 1);
+        });
+        if (liveTest.status !== 0) process.exit(liveTest.status || 1);
+    }
 }
 
 function findQt6QmlTestRunner() {
@@ -86,30 +95,32 @@ if (!qmlTestRunner) {
 }
 
 const testEnvironment = createTestEnvironment();
-let qmlTest;
+let qmlResults = [];
 let blockedRequests;
 let runtimeTest;
 let runtimeControl;
 let duxControls;
 try {
-    qmlTest = childProcess.spawnSync(
-        qmlTestRunner,
-        ["-input", "tests/QML", "-import", "src/QML", "-import", "tests/HostModules"],
-        {
-            cwd: repositoryRoot,
-            env: testEnvironment.environment,
-            encoding: "utf8",
-            maxBuffer: 16 * 1024 * 1024
-        }
+    qmlResults = qmlTests.map((testFile) =>
+        childProcess.spawnSync(
+            qmlTestRunner,
+            ["-input", testFile, "-import", "src/Plugin/QML", "-import", "tests/Helpers/HostModules"],
+            {
+                cwd: repositoryRoot,
+                env: testEnvironment.environment,
+                encoding: "utf8",
+                maxBuffer: MAXIMUM_OUTPUT_MEBIBYTES * BYTES_PER_MEBIBYTE
+            }
+        )
     );
     blockedRequests = testEnvironment.blockedRequests();
-    if (qmlTest.status === 0) {
+    if (qmlResults.every((result) => result.status === 0)) {
         runtimeControl = childProcess.spawnSync("qs", ["-p", testEnvironment.nativeControlPath], {
             cwd: repositoryRoot,
             env: { ...testEnvironment.environment, WAYLAND_DISPLAY: undefined, DISPLAY: undefined },
             encoding: "utf8",
-            timeout: 10000,
-            maxBuffer: 16 * 1024 * 1024
+            timeout: CONTROL_TIMEOUT_MS,
+            maxBuffer: MAXIMUM_OUTPUT_MEBIBYTES * BYTES_PER_MEBIBYTE
         });
         runtimeTest = childProcess.spawnSync("qs", ["-p", testEnvironment.nativeConfigPath], {
             cwd: repositoryRoot,
@@ -121,15 +132,15 @@ try {
                 QML_IMPORT_PATH: path.join(testEnvironment.directory, "modules")
             },
             encoding: "utf8",
-            timeout: 20000,
-            maxBuffer: 16 * 1024 * 1024
+            timeout: RUNTIME_TIMEOUT_MS,
+            maxBuffer: MAXIMUM_OUTPUT_MEBIBYTES * BYTES_PER_MEBIBYTE
         });
         duxControls = childProcess.spawnSync("qs", ["-p", testEnvironment.nativeDuxPath], {
             cwd: repositoryRoot,
             env: { ...testEnvironment.environment, WAYLAND_DISPLAY: undefined, DISPLAY: undefined },
             encoding: "utf8",
-            timeout: 15000,
-            maxBuffer: 16 * 1024 * 1024
+            timeout: DUX_CONTROLS_TIMEOUT_MS,
+            maxBuffer: MAXIMUM_OUTPUT_MEBIBYTES * BYTES_PER_MEBIBYTE
         });
         blockedRequests = testEnvironment.blockedRequests();
     }
@@ -142,7 +153,7 @@ if (blockedRequests) {
     process.exit(1);
 }
 
-if (qmlTest.error) throw qmlTest.error;
+for (const result of qmlResults) if (result.error) throw result.error;
 if (duxControls) {
     const output = (duxControls.stdout || "") + (duxControls.stderr || "");
     process.stdout.write(output);
@@ -181,18 +192,34 @@ if (runtimeTest) {
         process.exit(1);
     }
 }
-process.stdout.write(qmlTest.stdout || "");
-process.stderr.write(qmlTest.stderr || "");
-const warnings = unexpectedWarnings((qmlTest.stdout || "") + "\n" + (qmlTest.stderr || ""));
+let qmlOutput = "";
+for (const result of qmlResults) {
+    process.stdout.write(result.stdout || "");
+    process.stderr.write(result.stderr || "");
+    qmlOutput += (result.stdout || "") + "\n" + (result.stderr || "") + "\n";
+}
+const warnings = unexpectedWarnings(qmlOutput);
 if (warnings.length) {
     console.error(`QML tests produced ${warnings.length} unexpected runtime warnings.`);
     process.exit(1);
 }
-if (qmlTest.status === null) {
-    console.error(
-        "QML test runner did not start or exited without a status code." +
-            (qmlTest.signal ? " Signal: " + qmlTest.signal + "." : "")
-    );
-    process.exit(1);
+for (const result of qmlResults) {
+    if (result.status === null) {
+        console.error(
+            "QML test runner did not start or exited without a status code." +
+                (result.signal ? " Signal: " + result.signal + "." : "")
+        );
+        process.exit(1);
+    }
 }
-process.exit(qmlTest.status);
+const failedIndex = qmlResults.findIndex((result) => result.status !== 0);
+if (failedIndex !== -1) {
+    const failedResult = qmlResults[failedIndex];
+    // A runner that fails before Qt starts can exit without output; name the test so the failure is not silent.
+    if (!((failedResult.stdout || "") + (failedResult.stderr || "")).trim())
+        console.error(
+            `QML test ${qmlTests[failedIndex]} exited with status ${failedResult.status} and printed no output.`
+        );
+    process.exit(failedResult.status);
+}
+process.exit(0);

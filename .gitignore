@@ -14,6 +14,6 @@ Thumbs.db
 .codex
 .agents
 
-# Generated editor metadata; rebuilt from the installed Quickshell module by audit/Lint.js.
-audit/lint-imports/Quickshell/
+# Generated editor metadata; rebuilt from the installed Quickshell module by tests/Audits/Lint.js.
+tests/Audits/lint-imports/Quickshell/
 .aws

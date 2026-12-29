@@ -1,0 +1,2 @@
+module DuxTestDoubles
+singleton ProcessSimulator 1.0 ProcessSimulator.qml

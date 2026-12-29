@@ -1,0 +1,9 @@
+singleton PluginConstants 1.0 PluginConstants.qml
+singleton PluginLogger 1.0 PluginLogger.qml
+singleton InboxMessageDetails 1.0 InboxMessageDetails.qml
+AvatarState 1.0 AvatarState.qml
+DateGroupingModel 1.0 DateGroupingModel.qml
+GroupingModel 1.0 GroupingModel.qml
+InboxMessageState 1.0 InboxMessageState.qml
+RepoGroupingModel 1.0 RepoGroupingModel.qml
+WidgetController 1.0 WidgetController.qml

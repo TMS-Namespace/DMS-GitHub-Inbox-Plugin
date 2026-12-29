@@ -1,0 +1,4 @@
+CacheCoordinator 1.0 CacheCoordinator.qml
+PluginCache 1.0 PluginCache.qml
+CacheStorageService 1.0 CacheStorageService.qml
+ResourceRepository 1.0 ResourceRepository.qml
