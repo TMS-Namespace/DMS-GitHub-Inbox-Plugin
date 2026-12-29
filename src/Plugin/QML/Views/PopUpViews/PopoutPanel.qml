@@ -101,7 +101,6 @@ Item {
     signal markThreadDone(string threadId)
     signal markThreadRead(string threadId)
     signal markThreadReadAfterOpen(string threadId)
-    signal markThreadUnread(string threadId)
     signal openSettings()
     signal participationFilterChangedByUser(string value)
     signal persistExpandedDateGroups(var state)
@@ -403,9 +402,6 @@ Item {
                 onMarkThreadReadAfterOpen: function(threadId) {
                     panel.markThreadReadAfterOpen(threadId);
                 }
-                onMarkThreadUnread: function(threadId) {
-                    panel.markThreadUnread(threadId);
-                }
                 onRequestThreadAuthors: function(threadId, subjectApiUrl, subjectType) {
                     panel.requestThreadAuthors(threadId, subjectApiUrl, subjectType);
                 }
@@ -438,9 +434,6 @@ Item {
                 }
                 onMarkThreadReadAfterOpen: function(threadId) {
                     panel.markThreadReadAfterOpen(threadId);
-                }
-                onMarkThreadUnread: function(threadId) {
-                    panel.markThreadUnread(threadId);
                 }
                 onRequestThreadAuthors: function(threadId, subjectApiUrl, subjectType) {
                     panel.requestThreadAuthors(threadId, subjectApiUrl, subjectType);

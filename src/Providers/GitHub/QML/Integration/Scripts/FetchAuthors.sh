@@ -11,5 +11,6 @@ retry_count=$6
 retry_max_time=$7
 shift 7
 for url in "$@"; do
-    printf 'Authorization: token %s\n' "$token" | curl -sS --connect-timeout "$connect_timeout" --max-time "$max_time" --retry "$retry_count" --retry-connrefused --retry-max-time "$retry_max_time" -H "Accept: $accept_header" -H "X-GitHub-Api-Version: $api_version" -H @- -w "\n$split\n" "$url"
+    # -f makes HTTP errors (rate limits, auth, missing subjects) fail the run instead of printing an error body as data.
+    printf 'Authorization: token %s\n' "$token" | curl -f -sS --connect-timeout "$connect_timeout" --max-time "$max_time" --retry "$retry_count" --retry-connrefused --retry-max-time "$retry_max_time" -H "Accept: $accept_header" -H "X-GitHub-Api-Version: $api_version" -H @- -w "\n$split\n" "$url" || exit $?
 done

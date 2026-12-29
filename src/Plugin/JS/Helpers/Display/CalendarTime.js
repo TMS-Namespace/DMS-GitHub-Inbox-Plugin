@@ -14,6 +14,8 @@ const MILLISECONDS_PER_DAY =
     HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * PluginJsConstants.millisecondsPerSecond;
 // A week has seven days; the Sunday-based UTC weekday becomes Monday-based when six is added before the remainder.
 const DAYS_PER_WEEK = 7;
+// Unit word used in "N day(s) ago" labels for ages within the last week.
+const DAY_UNIT = "day";
 const SUNDAY_TO_MONDAY_SHIFT = 6;
 // Elapsed times below this many seconds are labelled "just now".
 const JUST_NOW_SECOND_LIMIT = 10;
@@ -48,10 +50,14 @@ function difference(timestamp, referenceMs) {
     };
 }
 
-// Preserve the grouping policy by selecting the largest differing calendar unit first.
+// The three most recent days are checked first, so yesterday stays a day bucket across week, month and year boundaries.
+// Other ages select the largest differing calendar unit first.
 function bucketForTimestamp(timestamp, referenceMs) {
     var age = difference(timestamp, referenceMs);
     if (!age) return DateBucket.Older;
+    if (age.days === 0) return DateBucket.Today;
+    if (age.days === 1) return DateBucket.Yesterday;
+    if (age.days === 2) return DateBucket.TwoDaysAgo;
     if (age.years > 0) return age.years === 1 ? DateBucket.PreviousYear : DateBucket.Older;
     if (age.years < 0) return DateBucket.ThisYear;
     if (age.months > 0) return age.months === 1 ? DateBucket.PreviousMonth : DateBucket.ThisYear;
@@ -59,9 +65,6 @@ function bucketForTimestamp(timestamp, referenceMs) {
     if (age.weeks === 1) return DateBucket.PreviousWeek;
     if (age.weeks === 2) return DateBucket.TwoWeeksAgo;
     if (age.weeks > 2) return DateBucket.ThisMonth;
-    if (age.days === 0) return DateBucket.Today;
-    if (age.days === 1) return DateBucket.Yesterday;
-    if (age.days === 2) return DateBucket.TwoDaysAgo;
     return DateBucket.ThisWeek;
 }
 
@@ -78,10 +81,12 @@ function relativeTimeFromIso(isoDate, referenceMs) {
     var age = difference(timestamp, currentTimestamp);
     if (!age) return "";
     if (timestamp > currentTimestamp) return "just now";
+    // Whole days within the last week come first, so yesterday across a year or month boundary is "1 day ago".
+    if (age.days > 0 && age.days < DAYS_PER_WEEK) return unitLabel(age.days, DAY_UNIT);
     if (age.years > 0) return unitLabel(age.years, "year");
     if (age.months > 0) return unitLabel(age.months, "month");
     if (age.weeks > 0) return unitLabel(age.weeks, "week");
-    if (age.days > 0) return unitLabel(age.days, "day");
+    if (age.days > 0) return unitLabel(age.days, DAY_UNIT);
     if (age.seconds < JUST_NOW_SECOND_LIMIT) return "just now";
     if (age.seconds < SECONDS_PER_MINUTE) return age.seconds + " sec ago";
     var minutes = Math.floor(age.seconds / SECONDS_PER_MINUTE);

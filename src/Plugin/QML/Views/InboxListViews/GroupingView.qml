@@ -27,7 +27,6 @@ Column {
     signal markThreadDone(string threadId)
     signal markThreadRead(string threadId)
     signal markThreadReadAfterOpen(string threadId)
-    signal markThreadUnread(string threadId)
     signal requestThreadAuthors(string threadId, string subjectApiUrl, string subjectType)
 
     // Stop deferring once no card is left to load; a card turned synchronous would block until built.
@@ -93,9 +92,6 @@ Column {
                     }
                     onMarkThreadReadAfterOpen: function(threadId) {
                         view.markThreadReadAfterOpen(threadId);
-                    }
-                    onMarkThreadUnread: function(threadId) {
-                        view.markThreadUnread(threadId);
                     }
                     onRequestThreadAuthors: function(threadId, subjectApiUrl, subjectType) {
                         view.requestThreadAuthors(threadId, subjectApiUrl, subjectType);

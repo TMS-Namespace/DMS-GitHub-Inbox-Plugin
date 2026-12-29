@@ -40,6 +40,21 @@ assert.deepEqual(Array.from(authors.buildAuthorFetchUrls(repositoryApi + "/check
     repositoryApi + "/check-suites/7/check-runs?per_page=100",
     repositoryApi + "/actions/runs?per_page=5"
 ]);
+// A repository whose name spells a resource kind changes neither the endpoints nor the timeline rewrite.
+const pullsNamedRepositoryApi = "https://api.github.com/repos/owner/pulls";
+assert.deepEqual(Array.from(authors.buildAuthorFetchUrls(pullsNamedRepositoryApi + "/pulls/42", "PullRequest", true)), [
+    pullsNamedRepositoryApi + "/pulls/42",
+    "https://api.github.com/repos/owner/pulls/issues/42/timeline?per_page=100"
+]);
+const commitsNamedRepositoryApi = "https://api.github.com/repos/owner/commits";
+assert.deepEqual(Array.from(authors.buildAuthorFetchUrls(commitsNamedRepositoryApi + "/issues/5", "Issue", true)), [
+    commitsNamedRepositoryApi + "/issues/5",
+    commitsNamedRepositoryApi + "/issues/5/timeline?per_page=100"
+]);
+assert.deepEqual(Array.from(authors.buildAuthorFetchUrls(commitsNamedRepositoryApi + "/commits/abc", "Commit", true)), [
+    commitsNamedRepositoryApi + "/commits/abc",
+    commitsNamedRepositoryApi + "/commits/abc/comments?per_page=100"
+]);
 assert.equal(
     authors.resolveSubjectApiUrlForAuthors({ webUrl: "https://github.com/owner/repository/pull/42" }),
     pullApi

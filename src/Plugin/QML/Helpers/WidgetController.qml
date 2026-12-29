@@ -83,7 +83,8 @@ Item {
     property bool popoutVisible: false
     property alias popupHeightUnits: preferences.popupHeightUnits
     readonly property var preferencesService: preferences
-    readonly property var providerApi: ProvidersManager.activeApi
+    // Bound to the active provider; writable only so tests can stand in a missing provider. Production never assigns it.
+    property var providerApi: ProvidersManager.activeApi
     property url providerIconFallback: ProvidersManager.activeEntry.iconSource
     property url providerIconPrimary: ProvidersManager.activeProperties.iconUrl
     property int readCount: Math.max(0, inboxMessages.length - unreadCount)
@@ -186,6 +187,8 @@ Item {
             inboxEnrichment.pruneAuthorCaches(inboxMessages);
 
         _scheduleApiStatsRefreshComplete();
+        // Read requests queued during the fetch were held back by isLoading; start them now that it has ended.
+        Qt.callLater(inboxOperations.processPendingReadQueue);
         inboxFetch.retryIfQueued();
     }
 
@@ -380,6 +383,10 @@ Item {
             desktopNotifications.reset();
             return ;
         }
+        // Without the provider, the cache cannot validate restored author state; Component.onCompleted reports the load failure.
+        if (!providerApi)
+            return ;
+
         if (cacheCoord.initialized)
             _fetchInbox();
         else
@@ -507,6 +514,7 @@ Item {
             controller.lastUpdated = Date.now();
             desktopNotifications.notifyFetchError(errorMessage, wasManual);
             controller._scheduleApiStatsRefreshComplete();
+            Qt.callLater(inboxOperations.processPendingReadQueue);
             Qt.callLater(inboxOperations.processPendingDoneQueue);
         }
         onFetchResultReady: function(items, unreadCount) {
@@ -528,6 +536,7 @@ Item {
         onAuthorFetchedAtChanged: function(threadId, updatedAt) {
             cacheCoord.updateAuthorFetchedAt(threadId, updatedAt);
         }
+        onAuthorRequestFailed: desktopNotifications.notifyAuthorError()
         onAuthorsMerged: function(mergedAuthors, preloadAuthors, changedThreadIds) {
             // Only resolve avatar URLs for threads that actually changed
             for (let i = 0; i < changedThreadIds.length; i++) {

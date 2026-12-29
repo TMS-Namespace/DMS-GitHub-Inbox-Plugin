@@ -14,6 +14,8 @@ TestCase {
     readonly property int staleBufferBytes: 5
     // Buffer size in bytes of the "test-response" output (13 characters).
     readonly property int responseBufferBytes: 13
+    // Exit code curl reports for an HTTP error response, which FetchAuthors.sh now propagates.
+    readonly property int httpErrorExitCode: 22
 
     function cleanup() {
         worker.clearAllState();
@@ -46,6 +48,16 @@ TestCase {
             "reason": "comment",
             "automaticPrefetch": false
         };
+    }
+
+    // A failed request reports its exit code so the controller can tell the user, and it still leaves the URLs retryable.
+    function test_failedRequestRaisesAuthorFailureWithItsExitCode() {
+        failureSpy.clear();
+        worker.requestsInFlight = 1;
+        worker.handleRequestFinished(request(), outcome(worker.requestGeneration, httpErrorExitCode, "", 0));
+        compare(failureSpy.count, 1);
+        compare(failureSpy.signalArguments[0][0], httpErrorExitCode);
+        compare(worker.fetchedUrlsByThread["42"], undefined);
     }
 
     function test_failedRequestReleasesSlotWithoutMarkingUrlsFetched() {
@@ -141,6 +153,13 @@ TestCase {
         workerSendMessage: function(message) {
             testCase.parserMessage = message;
         }
+    }
+
+    SignalSpy {
+        id: failureSpy
+
+        signalName: "authorRequestFailed"
+        target: worker
     }
 
     SignalSpy {

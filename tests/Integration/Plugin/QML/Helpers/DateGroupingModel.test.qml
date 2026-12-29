@@ -27,8 +27,15 @@ TestCase {
             "updatedAt": updatedAt
         }, referenceMs), "two_days_ago");
         compare(CalendarTime.relativeTimeFromIso(updatedAt, referenceMs), "2 days ago");
+        // Monday 2026-10-19: yesterday is Sunday, in the previous week, but it stays a day bucket.
         referenceMs = Date.parse("2026-10-19T00:30:00Z");
         updatedAt = "2026-10-18T23:30:00Z";
+        compare(GroupingRules.dateBucketKey({
+            "updatedAt": updatedAt
+        }, referenceMs), "yesterday");
+        compare(CalendarTime.relativeTimeFromIso(updatedAt, referenceMs), "1 day ago");
+        referenceMs = Date.parse("2026-10-22T12:00:00Z");
+        updatedAt = "2026-10-12T12:00:00Z";
         compare(GroupingRules.dateBucketKey({
             "updatedAt": updatedAt
         }, referenceMs), "previous_week");
@@ -89,15 +96,24 @@ TestCase {
         }, in2027), "older");
     }
 
+    // Yesterday across a year or month start is a day bucket; larger units apply once the age is at least three days.
     function test_largerCalendarUnitsTakePriorityAtYearBoundary() {
         let justAfterUtcNewYear = Date.parse("2026-01-01T00:30:00Z");
         compare(GroupingRules.dateBucketKey({
             "updatedAtMs": Date.parse("2025-12-31T23:30:00Z")
-        }, justAfterUtcNewYear), "previous_year");
+        }, justAfterUtcNewYear), "yesterday");
+        let tenDaysAfterUtcNewYear = Date.parse("2026-01-10T00:30:00Z");
+        compare(GroupingRules.dateBucketKey({
+            "updatedAtMs": Date.parse("2025-12-30T23:30:00Z")
+        }, tenDaysAfterUtcNewYear), "previous_year");
         let justAfterMonthStart = Date.parse("2026-10-01T00:30:00Z");
         compare(GroupingRules.dateBucketKey({
             "updatedAtMs": Date.parse("2026-09-30T23:30:00Z")
-        }, justAfterMonthStart), "previous_month");
+        }, justAfterMonthStart), "yesterday");
+        let tenDaysAfterMonthStart = Date.parse("2026-10-10T00:30:00Z");
+        compare(GroupingRules.dateBucketKey({
+            "updatedAtMs": Date.parse("2026-09-30T23:30:00Z")
+        }, tenDaysAfterMonthStart), "previous_month");
     }
 
     function test_weekThirtyToThirtyTwoUsesMonthBucketFirst() {

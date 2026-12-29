@@ -132,17 +132,6 @@ Item {
         _runProviderMutation(providerApi ? providerApi.buildThreadActionRequest(token, ThreadActionVerb.Read, threadId) : null, InboxOperationKind.ThreadRead, threadId, "");
     }
 
-    // Request a thread unread mutation when no fetch or mutation is active.
-    function markThreadAsUnread(threadId) {
-        if (!threadId)
-            return ;
-
-        if (!_canStartPublicOperation())
-            return ;
-
-        _runProviderMutation(providerApi ? providerApi.buildThreadActionRequest(token, ThreadActionVerb.Unread, threadId) : null, InboxOperationKind.ThreadUnread, threadId, "");
-    }
-
     // Hide a thread immediately and queue its remote Done request.
     function markThreadDone(threadId) {
         if (!threadId)
@@ -248,9 +237,6 @@ Item {
                 operations.operationError(errorMessage);
             }
             Qt.callLater(operations._processPendingOperationQueues);
-        }
-        onOperationError: (errorMessage) => {
-            return operations.operationError(errorMessage);
         }
     }
 

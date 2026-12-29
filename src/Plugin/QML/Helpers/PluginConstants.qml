@@ -174,7 +174,14 @@ QtObject {
     /// Subcommand of the DMS shell command that sends a notification.
     readonly property string desktopShellNotifySubcommand: "notify"
     /// Minimum interval between repeated background-refresh error notifications.
+    /// Author-lookup failure notifications use the same interval on their own cooldown.
     readonly property int errorNotificationRepeatMs: 600000
+    /// Title of the desktop notification sent when a background refresh fails.
+    readonly property string refreshFailedNotificationTitle: "GitHub Inbox refresh failed"
+    /// Title of the desktop notification sent when author details cannot be loaded.
+    readonly property string authorFailedNotificationTitle: "GitHub Inbox author lookup failed"
+    /// Body of the desktop notification sent when author details cannot be loaded.
+    readonly property string authorFailedNotificationText: "Author details could not be loaded. The provider may be rate limiting requests."
     /// Application name passed to dms notify via the -a flag.
     readonly property string notificationAppName: "GitHub Inbox"
     /// Maximum number of new inbox messages whose title is shown in the

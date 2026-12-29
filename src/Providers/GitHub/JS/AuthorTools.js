@@ -13,6 +13,12 @@ const MINIMUM_SUBJECT_PATH_SEGMENTS = 4;
 const SUBJECT_ID_SEGMENT_INDEX = 3;
 const ACTION_RUN_PATH_SEGMENTS = 5;
 const ACTION_RUN_ID_SEGMENT_INDEX = 4;
+// In https://api.github.com/repos/{owner}/{repository}/{kind}/..., the resource kind is segment 6, so repository names never match.
+const API_KIND_SEGMENT_INDEX = 6;
+const API_RUNS_SEGMENT_INDEX = 7;
+const API_RUN_ID_SEGMENT_INDEX = 8;
+// Path length of a workflow-run listing (repos/{owner}/{repository}/actions/runs) and of its run-id endpoint.
+const RUNS_LISTING_SEGMENT_COUNT = 8;
 // Query that limits the recent workflow runs requested for CI subjects.
 const RECENT_RUNS_PAGE_QUERY = "per_page=5";
 
@@ -70,18 +76,32 @@ function create(providerApi, properties, perPageQuery) {
 
         if (section === "pull") section = GitHubApiResource.Pulls;
 
-        if (section === "issues" || section === GitHubApiResource.Pulls || section === "discussions") {
+        if (
+            section === GitHubApiResource.Issues ||
+            section === GitHubApiResource.Pulls ||
+            section === GitHubApiResource.Discussions
+        ) {
             if (!/^\d+$/.test(subjectId)) return "";
             return providerApi.buildRepositoryApiUrl(owner + "/" + repository, section + "/" + subjectId);
         }
 
         if (section === "commit")
-            return providerApi.buildRepositoryApiUrl(owner + "/" + repository, "commits/" + subjectId);
+            return providerApi.buildRepositoryApiUrl(
+                owner + "/" + repository,
+                GitHubApiResource.Commits + "/" + subjectId
+            );
 
-        if (section === "actions" && subjectId === "runs" && parts.length >= ACTION_RUN_PATH_SEGMENTS) {
+        if (
+            section === GitHubApiResource.Actions &&
+            subjectId === GitHubApiResource.Runs &&
+            parts.length >= ACTION_RUN_PATH_SEGMENTS
+        ) {
             let runId = parts[ACTION_RUN_ID_SEGMENT_INDEX];
             if (!/^\d+$/.test(runId)) return "";
-            return providerApi.buildRepositoryApiUrl(owner + "/" + repository, "actions/runs/" + runId);
+            return providerApi.buildRepositoryApiUrl(
+                owner + "/" + repository,
+                GitHubApiResource.Actions + "/" + GitHubApiResource.Runs + "/" + runId
+            );
         }
 
         return "";
@@ -96,7 +116,16 @@ function create(providerApi, properties, perPageQuery) {
     //  Author Fetch URL Building
     // =========================================================================
 
+    // Split an API URL's path into segments, dropping any query or fragment.
+    function apiPathSegments(url) {
+        return String(url || "")
+            .split("#")[0]
+            .split("?")[0]
+            .split("/");
+    }
+
     // Plan subject and optional timeline endpoints without duplicate requests.
+    // Endpoint kinds are matched on the path segment that names the resource, never on text anywhere in the URL.
     function buildAuthorFetchUrls(subjectApiUrl, subjectType, includeDetails, reason) {
         let urls = [];
 
@@ -111,29 +140,32 @@ function create(providerApi, properties, perPageQuery) {
 
         if (includeDetails === false) return urls;
 
-        if (threadParentUrl) {
-            let isPullRequest = subjectApiUrl.indexOf("/pulls/") >= 0;
-            let issueApiUrl = isPullRequest ? subjectApiUrl.replace("/pulls/", "/issues/") : subjectApiUrl;
+        let segments = apiPathSegments(subjectApiUrl);
+        let subjectPath = segments.join("/");
+        let kind = segments[API_KIND_SEGMENT_INDEX];
 
-            push(appendAuthorQuery(issueApiUrl + "/timeline", perPageQuery));
+        if (threadParentUrl) {
+            // A pull request's timeline lives on the issue endpoint; only the kind segment changes.
+            let issueSegments = segments.slice(0);
+            if (kind === GitHubApiResource.Pulls) issueSegments[API_KIND_SEGMENT_INDEX] = GitHubApiResource.Issues;
+            push(appendAuthorQuery(issueSegments.join("/") + "/timeline", perPageQuery));
         }
 
-        if (subjectApiUrl.indexOf("/discussions/") >= 0)
-            push(appendAuthorQuery(subjectApiUrl + "/comments", perPageQuery));
+        if (kind === GitHubApiResource.Discussions) push(appendAuthorQuery(subjectPath + "/comments", perPageQuery));
 
-        if (subjectApiUrl.indexOf("/commits/") >= 0) push(appendAuthorQuery(subjectApiUrl + "/comments", perPageQuery));
+        if (kind === GitHubApiResource.Commits) push(appendAuthorQuery(subjectPath + "/comments", perPageQuery));
 
-        if (subjectApiUrl.indexOf("/check-suites/") >= 0) {
-            push(appendAuthorQuery(subjectApiUrl + "/check-runs", perPageQuery));
+        if (kind === GitHubApiResource.CheckSuites) {
+            push(appendAuthorQuery(subjectPath + "/check-runs", perPageQuery));
             let checkSuiteRepoRunsUrl = repoActionsRunsUrlFromSubjectApiUrl(subjectApiUrl);
             if (checkSuiteRepoRunsUrl) push(appendAuthorQuery(checkSuiteRepoRunsUrl, RECENT_RUNS_PAGE_QUERY));
         }
 
-        if (subjectApiUrl.indexOf("/actions/runs") >= 0 && subjectApiUrl.indexOf("/actions/runs/") < 0)
-            push(appendAuthorQuery(subjectApiUrl, RECENT_RUNS_PAGE_QUERY));
-
-        if (subjectApiUrl.indexOf("/actions/runs/") >= 0)
-            push(appendAuthorQuery(subjectApiUrl + "/jobs", perPageQuery));
+        if (kind === GitHubApiResource.Actions && segments[API_RUNS_SEGMENT_INDEX] === GitHubApiResource.Runs) {
+            if (segments.length === RUNS_LISTING_SEGMENT_COUNT)
+                push(appendAuthorQuery(subjectPath, RECENT_RUNS_PAGE_QUERY));
+            else if (segments[API_RUN_ID_SEGMENT_INDEX]) push(appendAuthorQuery(subjectPath + "/jobs", perPageQuery));
+        }
 
         return urls;
     }
@@ -144,7 +176,9 @@ function create(providerApi, properties, perPageQuery) {
         if (normalizedType !== GitHubSubjectType.CheckSuite && normalizedType !== GitHubSubjectType.WorkflowRun)
             return "";
 
-        return providerApi ? providerApi.buildRepositoryApiUrl(repoFullName, "actions/runs") : "";
+        return providerApi
+            ? providerApi.buildRepositoryApiUrl(repoFullName, GitHubApiResource.Actions + "/" + GitHubApiResource.Runs)
+            : "";
     }
 
     // =========================================================================
@@ -192,9 +226,12 @@ function create(providerApi, properties, perPageQuery) {
         let prefix = properties.apiBaseUrl + "/repos/";
         let path = normalized.substring(prefix.length);
         let parts = path.split("/");
-        if (parts.length < MINIMUM_SUBJECT_PATH_SEGMENTS || parts[2] !== "check-suites") return "";
+        if (parts.length < MINIMUM_SUBJECT_PATH_SEGMENTS || parts[2] !== GitHubApiResource.CheckSuites) return "";
 
-        return providerApi.buildRepositoryApiUrl(parts[0] + "/" + parts[1], "actions/runs");
+        return providerApi.buildRepositoryApiUrl(
+            parts[0] + "/" + parts[1],
+            GitHubApiResource.Actions + "/" + GitHubApiResource.Runs
+        );
     }
     // Prefer a validated subject endpoint, then its web link, then a CI fallback.
     function resolveSubjectApiUrlForAuthors(item) {

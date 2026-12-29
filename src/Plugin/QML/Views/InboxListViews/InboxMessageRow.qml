@@ -74,7 +74,6 @@ Item {
     signal markDone(string threadId)
     signal markRead(string threadId)
     signal markReadAfterOpen(string threadId)
-    signal markUnread(string threadId)
     signal requestAuthors(string threadId, string subjectApiUrl, string subjectType)
 
     // Close the popup before opening a validated author destination.
@@ -488,18 +487,14 @@ Item {
 
                 backgroundColor: Theme.withAlpha(Theme.surfaceContainer, PluginConstants.actionButtonBackgroundOpacity)
                 buttonSize: PluginConstants.messageActionButtonSizePx
-                enabled: !row.isBusy && row.threadId !== ""
+                // GitHub has no request that marks a thread unread, so the control only marks unread threads read.
+                enabled: !row.isBusy && row.threadId !== "" && row.unread
                 iconColor: readToggleArea.hovered ? Theme.primary : Theme.surfaceText
                 iconSize: PluginConstants.messageActionButtonIconSizePx
                 objectName: "messageReadButton"
-                symbol: row.unread ? "mark_email_read" : "mark_email_unread"
-                tooltipText: row.unread ? "Mark as read" : "Mark as unread"
-                onClicked: {
-                    if (row.unread)
-                        row.markRead(row.threadId);
-                    else
-                        row.markUnread(row.threadId);
-                }
+                symbol: "mark_email_read"
+                tooltipText: "Mark as read"
+                onClicked: row.markRead(row.threadId)
             }
 
             SpinningActionButton {

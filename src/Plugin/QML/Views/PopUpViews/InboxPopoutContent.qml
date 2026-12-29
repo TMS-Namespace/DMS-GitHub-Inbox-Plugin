@@ -47,9 +47,6 @@ InboxPopoutView {
     onMarkThreadReadAfterOpen: function(threadId) {
         operationService.markThreadReadAfterOpen(threadId);
     }
-    onMarkThreadUnread: function(threadId) {
-        operationService.markThreadAsUnread(threadId);
-    }
     onOpenSettingsRequested: {
         if (openSettingsCallback)
             openSettingsCallback();

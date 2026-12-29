@@ -24,15 +24,20 @@ const scenarios = [
     // Only 25 hours have elapsed, but these dates are two calendar days apart.
     ["2026-10-22T00:30:00Z", "2026-10-20T23:30:00Z", "two_days_ago", "2 days ago"],
     ["2026-10-22T12:00:00Z", "2026-10-19T00:00:00Z", "this_week", "3 days ago"],
-    ["2026-10-19T00:30:00Z", "2026-10-18T23:30:00Z", "previous_week", "1 week ago"],
+    ["2026-10-22T12:00:00Z", "2026-10-12T12:00:00Z", "previous_week", "1 week ago"],
     ["2026-10-22T12:00:00Z", "2026-10-05T12:00:00Z", "two_weeks_ago", "2 weeks ago"],
     ["2026-10-30T12:00:00Z", "2026-10-01T12:00:00Z", "this_month", "4 weeks ago"],
-    ["2026-10-01T00:30:00Z", "2026-09-30T23:30:00Z", "previous_month", "1 month ago"],
+    ["2026-10-10T00:30:00Z", "2026-09-30T23:30:00Z", "previous_month", "1 month ago"],
     ["2026-10-22T12:00:00Z", "2026-08-31T23:59:00Z", "this_year", "2 months ago"],
-    ["2026-01-01T00:30:00Z", "2025-12-31T23:30:00Z", "previous_year", "1 year ago"],
+    ["2026-01-10T00:30:00Z", "2025-12-30T23:30:00Z", "previous_year", "1 year ago"],
     ["2026-01-01T00:00:00Z", "2024-12-31T23:59:00Z", "older", "2 years ago"],
-    ["2026-03-01T00:00:00Z", "2026-02-28T23:59:00Z", "previous_month", "1 month ago"],
-    ["2024-03-01T00:00:00Z", "2024-02-29T23:59:00Z", "previous_month", "1 month ago"],
+    ["2026-03-10T00:00:00Z", "2026-02-28T23:59:00Z", "previous_month", "1 month ago"],
+    ["2024-03-10T00:00:00Z", "2024-02-29T23:59:00Z", "previous_month", "1 month ago"],
+    // Yesterday stays "yesterday" when it falls in the previous year, month or Monday-started week.
+    ["2027-01-01T12:00:00Z", "2026-12-31T12:00:00Z", "yesterday", "1 day ago"],
+    ["2027-03-01T12:00:00Z", "2027-02-28T12:00:00Z", "yesterday", "1 day ago"],
+    ["2027-03-08T12:00:00Z", "2027-03-07T12:00:00Z", "yesterday", "1 day ago"],
+    ["2027-03-08T12:00:00Z", "2027-03-06T12:00:00Z", "two_days_ago", "2 days ago"],
     // An explicit offset is converted to UTC before comparing calendar dates.
     ["2026-10-22T00:10:00Z", "2026-10-22T01:50:00+02:00", "yesterday", "1 day ago"]
 ];

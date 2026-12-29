@@ -5,7 +5,5 @@
 
 // Mark one thread as read.
 var Read = "read";
-// Mark one thread as unread again.
-var Unread = "unread";
 // Mark one thread as done, which removes it from the inbox.
 var Done = "done";

@@ -77,4 +77,28 @@ assert.match(sentMessages[0].error, /incomplete/i);
 assert.equal(sentMessages[0].failure.name, "PluginError");
 assert.equal(sentMessages[0].failure.retryable, true);
 
+// A parse that throws still answers with no authors, so the author worker releases the request's slot.
+const FAILED_PARSE_GENERATION = 7;
+const throwingSplitToken = {
+    toString() {
+        throw new TypeError("unreadable split token");
+    }
+};
+sentMessages.length = 0;
+workerScript.onMessage({
+    action: "parseAuthors",
+    generation: FAILED_PARSE_GENERATION,
+    threadId: "42",
+    updatedAt: "2026-10-24T10:00:00Z",
+    buffer: "payload",
+    splitToken: throwingSplitToken,
+    requestedUrls: []
+});
+assert.equal(sentMessages.length, 1);
+assert.equal(sentMessages[0].action, "authorsResult");
+assert.equal(sentMessages[0].generation, FAILED_PARSE_GENERATION);
+assert.equal(sentMessages[0].threadId, "42");
+assert.equal(sentMessages[0].authors.length, 0);
+assert.match(sentMessages[0].parseError, /unreadable split token/);
+
 console.log("Inbox parser behavior tests passed");

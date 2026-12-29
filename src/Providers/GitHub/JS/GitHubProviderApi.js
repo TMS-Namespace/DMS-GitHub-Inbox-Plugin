@@ -191,14 +191,14 @@ function create(properties, helpers, runtime) {
 
     // -- Mutations ------------------------------------------------------------
 
-    // Build the request for one thread action: read, unread or done. Returns null for an unknown action or id.
+    // Build the request for one thread action: read or done. Returns null for an unknown action or id.
+    // GitHub has no unread request: PATCH on a thread only marks it read, so no unread action is offered.
     api.buildThreadActionRequest = function (token, action, threadId) {
         var thread = String(threadId || "");
         if (!/^\d+$/.test(thread)) return null;
         var url = properties.apiBaseUrl + properties.threadPath + "/" + thread;
 
         if (action === "read") return mutationRequest(token, "PATCH", url, "");
-        if (action === "unread") return mutationRequest(token, "PATCH", url, '{"read":false}');
         if (action === "done") return mutationRequest(token, "DELETE", url, "");
         return null;
     };

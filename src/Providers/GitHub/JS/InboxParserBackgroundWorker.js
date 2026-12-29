@@ -45,31 +45,43 @@ WorkerScript.onMessage = function (message) {
         var expansionUrls = [];
         var subjectWebUrl = "";
         var subjectReference = "";
-        if (message.buffer) {
-            authors = AuthorParser.parseSubjectAuthorsMulti(message.buffer, message.splitToken || "");
-            subjectWebUrl = AuthorParser.parseSubjectWebUrlMulti(
-                message.buffer,
-                message.splitToken || "",
-                message.subjectTitle || "",
-                message.updatedAt || ""
-            );
-            subjectReference = AuthorParser.parseSubjectReferenceMulti(
-                message.buffer,
-                message.splitToken || "",
-                message.subjectTitle || "",
-                message.updatedAt || ""
-            );
-            if (message.shouldExpand)
-                expansionUrls = AuthorParser.parseSubjectExpansionUrls(message.buffer, message.splitToken || "");
-            if (AuthorParser.isCiAuthorSubject(message.subjectType || "", message.reason || "")) {
-                var runAuthors = AuthorParser.parseBestActionRunAuthorsMulti(
+        var reportedParseError = "";
+        try {
+            if (message.buffer) {
+                authors = AuthorParser.parseSubjectAuthorsMulti(message.buffer, message.splitToken || "");
+                subjectWebUrl = AuthorParser.parseSubjectWebUrlMulti(
                     message.buffer,
                     message.splitToken || "",
                     message.subjectTitle || "",
                     message.updatedAt || ""
                 );
-                if (runAuthors.length > 0) authors = runAuthors;
+                subjectReference = AuthorParser.parseSubjectReferenceMulti(
+                    message.buffer,
+                    message.splitToken || "",
+                    message.subjectTitle || "",
+                    message.updatedAt || ""
+                );
+                if (message.shouldExpand)
+                    expansionUrls = AuthorParser.parseSubjectExpansionUrls(message.buffer, message.splitToken || "");
+                if (AuthorParser.isCiAuthorSubject(message.subjectType || "", message.reason || "")) {
+                    var runAuthors = AuthorParser.parseBestActionRunAuthorsMulti(
+                        message.buffer,
+                        message.splitToken || "",
+                        message.subjectTitle || "",
+                        message.updatedAt || ""
+                    );
+                    if (runAuthors.length > 0) authors = runAuthors;
+                }
             }
+        } catch (parseError) {
+            // Always answer: the author worker releases this request's in-flight slot only when a result arrives.
+            // A failed parse yields no authors for this request instead of leaving it in flight, and the reason travels with the result.
+            reportedParseError =
+                parseError && parseError.message ? String(parseError.message) : "unknown parse failure";
+            authors = [];
+            expansionUrls = [];
+            subjectWebUrl = "";
+            subjectReference = "";
         }
         WorkerScript.sendMessage({
             action: "authorsResult",
@@ -85,7 +97,8 @@ WorkerScript.onMessage = function (message) {
             authors: authors,
             subjectWebUrl: subjectWebUrl,
             subjectReference: subjectReference,
-            expansionUrls: expansionUrls
+            expansionUrls: expansionUrls,
+            parseError: reportedParseError
         });
         return;
     }

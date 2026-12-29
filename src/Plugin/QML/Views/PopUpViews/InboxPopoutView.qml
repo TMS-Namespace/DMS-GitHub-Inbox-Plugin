@@ -52,7 +52,6 @@ Item {
     signal markThreadDone(string threadId)
     signal markThreadRead(string threadId)
     signal markThreadReadAfterOpen(string threadId)
-    signal markThreadUnread(string threadId)
     signal openSettingsRequested()
     signal participationFilterChangedByUser(string value)
     signal persistExpandedDateGroups(var state)
@@ -200,9 +199,6 @@ Item {
             }
             onMarkThreadReadAfterOpen: function(threadId) {
                 view.markThreadReadAfterOpen(threadId);
-            }
-            onMarkThreadUnread: function(threadId) {
-                view.markThreadUnread(threadId);
             }
             onOpenSettings: view.openSettingsRequested()
             onParticipationFilterChangedByUser: function(value) {

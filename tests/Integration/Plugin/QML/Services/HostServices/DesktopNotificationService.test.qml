@@ -25,6 +25,24 @@ TestCase {
         compare(notifications.errorNotificationAt, 0);
     }
 
+    // Author-lookup failures notify once per cooldown, without hiding a refresh failure or sharing its timestamp.
+    function test_authorFailuresHaveTheirOwnCooldown() {
+        verify(notifications.notifyAuthorError());
+        verify(!notifications.notifyAuthorError());
+        compare(notifications.errorNotificationAt, 0);
+        verify(notifications.notifyFetchError("Refresh error", false));
+        notifications.authorErrorNotificationAt = Date.now() - PluginConstants.errorNotificationRepeatMs - 1;
+        verify(notifications.notifyAuthorError());
+    }
+
+    // Changing the account clears the author cooldown along with the refresh cooldown.
+    function test_resetClearsTheAuthorCooldown() {
+        verify(notifications.notifyAuthorError());
+        notifications.reset();
+        compare(notifications.authorErrorNotificationAt, 0);
+        verify(notifications.notifyAuthorError());
+    }
+
     // Use the built-in CLI with argument separation, preserving icons, expiry and literal titles.
     function test_notificationCommandUsesDux() {
         notifications.fallbackIcon = "file:///tmp/plugin icon.png";

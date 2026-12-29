@@ -3,6 +3,12 @@
 
 .pragma library
 
+var Actions = "actions";
 var Alerts = "alerts";
+var CheckSuites = "check-suites";
+var Commits = "commits";
+var Discussions = "discussions";
+var Issues = "issues";
 var Pulls = "pulls";
 var Releases = "releases";
+var Runs = "runs";

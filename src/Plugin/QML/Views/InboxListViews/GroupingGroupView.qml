@@ -32,7 +32,6 @@ Rectangle {
     signal markThreadDone(string threadId)
     signal markThreadRead(string threadId)
     signal markThreadReadAfterOpen(string threadId)
-    signal markThreadUnread(string threadId)
     signal requestThreadAuthors(string threadId, string subjectApiUrl, string subjectType)
     signal toggleExpanded()
 
@@ -248,9 +247,6 @@ Rectangle {
                     }
                     onMarkReadAfterOpen: function(threadId) {
                         groupCard.markThreadReadAfterOpen(threadId);
-                    }
-                    onMarkUnread: function(threadId) {
-                        groupCard.markThreadUnread(threadId);
                     }
                     onRequestAuthors: function(threadId, subjectApiUrl, subjectType) {
                         groupCard.requestThreadAuthors(threadId, subjectApiUrl, subjectType);

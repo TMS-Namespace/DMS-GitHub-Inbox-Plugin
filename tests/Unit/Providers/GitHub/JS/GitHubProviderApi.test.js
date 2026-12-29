@@ -43,7 +43,8 @@ const doneRequest = provider.api.buildThreadActionRequest(token, "done", "42");
 assert.equal(doneRequest.command.indexOf("DELETE") > 0, true);
 assert.equal(doneRequest.command[doneRequest.command.length - 1], "https://api.github.com/notifications/threads/42");
 assert.equal(doneRequest.stdin, "Authorization: token " + token + "\n");
-assert.match(provider.api.buildThreadActionRequest(token, "unread", "42").command.join(" "), /\{"read":false\}/);
+// GitHub has no unread request: PATCH marks a thread read, so an unread action must not produce any request.
+assert.equal(provider.api.buildThreadActionRequest(token, "unread", "42"), null);
 assert.equal(provider.api.buildThreadActionRequest(token, "read", "../42"), null);
 assert.equal(provider.api.buildThreadActionRequest(token, "archive", "42"), null);
 assert.equal(provider.api.buildContainerReadRequest(token, "owner/repo").command.indexOf("PUT") > 0, true);

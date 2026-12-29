@@ -1,5 +1,7 @@
-// WidgetController.test.qml - checks the controller's derived counts, popup text and expansion-state storage on its own.
+// WidgetController.test.qml - checks the controller's derived counts, popup text, expansion-state storage and the work that connects its services.
+import "../../../../../src/Plugin/JS/Contracts/RequestContracts.js" as RequestContracts
 import "../../../../../src/Plugin/QML" as Plugin
+import DuxTestDoubles
 import QtQuick
 import QtTest
 
@@ -8,18 +10,125 @@ TestCase {
 
     // Unread count set on the controller to check that the bar pill shows a positive count.
     readonly property int positiveUnreadCount: 3
+    // Exit code curl reports for an HTTP error response, which a failed author lookup reports.
+    readonly property int httpErrorExitCode: 22
+    // Exit code of a process that fails for any reason other than an HTTP error.
+    readonly property int failedProcessExitCode: 1
+    // How long tryVerify waits for work that the controller starts asynchronously.
+    readonly property int asyncTimeoutMs: 1000
+    // A token that stands in for the stored credential; no test sends it anywhere.
+    readonly property string testToken: "test-only"
+
+    function init() {
+        ProcessSimulator.reset();
+    }
 
     // Create a controller with no host plugin service, as a widget has before the host attaches one.
-    function createController() {
+    // Extra properties replace bindings, such as a missing provider.
+    function createController(extraProperties) {
         let component = Qt.createComponent("../../../../../src/Plugin/QML/Helpers/WidgetController.qml");
         compare(component.status, Component.Ready, component.errorString());
-        let controller = component.createObject(testCase, {
+        let controller = component.createObject(testCase, Object.assign({
             "pluginData": ({
             }),
             "workerScriptsEnabled": false
-        });
+        }, extraProperties || ({
+        })));
         verify(controller, "The controller did not start");
         return controller;
+    }
+
+    // True once a started command contains the given argument, such as an HTTP method or a notification title.
+    function commandStarted(argument) {
+        for (let run of ProcessSimulator.runs) {
+            if (run.command.indexOf(argument) >= 0)
+                return true;
+
+        }
+        return false;
+    }
+
+    // Without a provider the cache cannot validate restored author state, so a token starts no cache work.
+    function test_tokenWithoutProviderStartsNoCacheWork() {
+        let controller = createController({
+            "providerApi": null
+        });
+        wait(0);
+        // Count only what the token starts: construction may already have run its own startup commands.
+        let startedBeforeToken = ProcessSimulator.runs.length;
+        controller.token = testCase.testToken;
+        wait(0);
+        compare(ProcessSimulator.runs.length, startedBeforeToken);
+        controller.destroy();
+    }
+
+    // The same token with the provider present does start cache work, which shows the check above is meaningful.
+    function test_tokenWithProviderStartsCacheWork() {
+        let controller = createController();
+        controller.token = testCase.testToken;
+        tryVerify(() => {
+            return ProcessSimulator.runs.length > 0;
+        }, asyncTimeoutMs, "A token with a provider should start the cache");
+        controller.destroy();
+    }
+
+    // A read opened during a fetch is held back, then starts when the fetch cycle ends.
+    function test_queuedReadStartsWhenTheFetchCycleEnds() {
+        let controller = createController();
+        controller.operationService.token = testCase.testToken;
+        controller.operationService.isLoading = true;
+        controller.operationService.markThreadReadAfterOpen("42");
+        wait(0);
+        compare(commandStarted("PATCH"), false);
+        controller.operationService.isLoading = false;
+        controller._finalizeFetchCycle(false);
+        tryVerify(() => {
+            return commandStarted("PATCH");
+        }, asyncTimeoutMs, "The queued read should start after the fetch cycle");
+        controller.destroy();
+    }
+
+    // A read opened during a fetch that then fails still starts, so the failure path drains the queue as the success path does.
+    function test_queuedReadStartsWhenTheFetchFails() {
+        let controller = createController();
+        controller.fetchService.token = testCase.testToken;
+        controller.operationService.token = testCase.testToken;
+        ProcessSimulator.responder = function() {
+            return {
+                "exitCode": testCase.failedProcessExitCode,
+                "stdout": [],
+                "stderr": []
+            };
+        };
+        controller.fetchService.fetch(false);
+        verify(controller.fetchService.isLoading, "The fetch should be running");
+        controller.operationService.markThreadReadAfterOpen("42");
+        wait(0);
+        compare(commandStarted("PATCH"), false);
+        tryVerify(() => {
+            return commandStarted("PATCH");
+        }, asyncTimeoutMs, "The queued read should start after the failed fetch");
+        controller.destroy();
+    }
+
+    // A failed author lookup tells the user through the desktop notification and shows no inline error.
+    function test_failedAuthorLookupNotifiesTheUser() {
+        let controller = createController();
+        controller.authorService.handleRequestFinished({
+            "threadId": "42",
+            "urls": []
+        }, RequestContracts.createRequestOutcome({
+            "generation": controller.authorService.requestGeneration,
+            "exitCode": testCase.httpErrorExitCode,
+            "buffer": "",
+            "bufferBytes": 0,
+            "startedAt": Date.now()
+        }));
+        tryVerify(() => {
+            return commandStarted("GitHub Inbox author lookup failed");
+        }, asyncTimeoutMs, "The failed lookup should notify the user");
+        compare(controller.errorMessage, "");
+        controller.destroy();
     }
 
     // The bar pill shows a count only while something is unread.

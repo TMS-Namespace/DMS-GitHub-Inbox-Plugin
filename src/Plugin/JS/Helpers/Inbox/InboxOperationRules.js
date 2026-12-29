@@ -70,8 +70,6 @@ function applyMessageAction(operation, messages) {
             (actionType === InboxOperationKind.ThreadsRead && item.threadId && selected[item.threadId])
         ) {
             updated.push(withUnread(item, false));
-        } else if (actionType === InboxOperationKind.ThreadUnread && item.threadId === threadId) {
-            updated.push(withUnread(item, true));
         } else if (
             actionType !== InboxOperationKind.RepoDone &&
             actionType !== InboxOperationKind.ThreadsDone &&
@@ -79,7 +77,6 @@ function applyMessageAction(operation, messages) {
             actionType !== InboxOperationKind.AllRead &&
             actionType !== InboxOperationKind.RepoRead &&
             actionType !== InboxOperationKind.ThreadsRead &&
-            actionType !== InboxOperationKind.ThreadUnread &&
             item.threadId === threadId
         ) {
             updated.push(withUnread(item, false));

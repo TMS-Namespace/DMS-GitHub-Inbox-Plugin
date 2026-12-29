@@ -14,8 +14,6 @@ var ThreadDoneRevert = "thread_done_revert";
 var AllRead = "all_read";
 var RepoRead = "repo_read";
 var ThreadsRead = "threads_read";
-// Mark one thread as unread again.
-var ThreadUnread = "thread_unread";
 // Mark one thread as read, and the provider-side sync step that follows a local read.
 var ThreadRead = "thread_read";
 var ThreadReadSync = "thread_read_sync";

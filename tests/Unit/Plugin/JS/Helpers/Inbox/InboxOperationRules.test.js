@@ -47,10 +47,6 @@ assert.deepEqual(
     [false, false, true]
 );
 assert.deepEqual(
-    apply("thread_unread", "b").items.map((item) => item.unread),
-    [true, true, true]
-);
-assert.deepEqual(
     apply("repo_done", "", "one", ["a", "c"]).items.map((item) => item.threadId),
     ["b", "c"]
 );

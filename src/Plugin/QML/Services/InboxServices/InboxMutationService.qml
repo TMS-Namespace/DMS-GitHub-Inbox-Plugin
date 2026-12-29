@@ -16,7 +16,6 @@ Item {
     property string token: ""
 
     signal mutationFinished(string actionType, string threadId, string repositoryFullName, bool success, string errorMessage)
-    signal operationError(string errorMessage)
 
     // Ignore results from processes that belonged to the previous widget state.
     function reset() {
@@ -25,10 +24,11 @@ Item {
     }
 
     // Start a validated provider request; the provider keeps the credential on stdin, never in process arguments.
+    // A rejected request finishes as a failure like any other, so its optimistic state rolls back and the queue moves on.
     function run(request, actionType, threadId, repositoryFullName) {
         if (!request) {
-            operationError("The provider rejected this inbox operation.");
             PluginLogger.error("provider", "Rejected an invalid inbox mutation request");
+            mutationFinished(actionType || InboxOperationKind.ThreadRead, threadId || "", repositoryFullName || "", false, "The provider rejected this inbox operation.");
             return ;
         }
         if (!token || isOperating || isLoading)

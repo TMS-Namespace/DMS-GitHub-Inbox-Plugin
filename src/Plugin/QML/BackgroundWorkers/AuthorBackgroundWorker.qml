@@ -50,6 +50,8 @@ Item {
 
     /// Emitted per-thread when authorFetchedAtUpdatedAt is updated.
     signal authorFetchedAtChanged(string threadId, string updatedAt)
+    /// Emitted when a current-generation author request exits unsuccessfully; its URLs stay unfetched and retry later.
+    signal authorRequestFailed(int exitCode)
     /// Emitted once per tick with the full merged authorsByThread snapshot,
     /// accumulated avatar-preload authors, and the IDs of changed threads.
     signal authorsMerged(var authorsByThread, var preloadAuthors, var changedThreadIds)
@@ -200,6 +202,9 @@ Item {
 
         let threadId = message.threadId || "";
         let updatedAt = message.updatedAt || "";
+        if (message.parseError)
+            PluginLogger.error("author", "Author details could not be parsed: " + message.parseError);
+
         let fetchedAuthors = message.authors || [];
         let fallbackAuthor = message.fallbackAuthor || null;
         if (fetchedAuthors.length === 0 && fallbackAuthor)
@@ -247,9 +252,10 @@ Item {
         let requestedUrls = request.urls || [];
         markThreadUrlsInactive(threadId, requestedUrls);
         if (!loadAuthorInfo || exitCode !== 0 || !workerSendMessage) {
-            if (loadAuthorInfo && exitCode !== 0)
+            if (loadAuthorInfo && exitCode !== 0) {
                 PluginLogger.error("author", "Author request failed with exit code " + exitCode);
-
+                authorRequestFailed(exitCode);
+            }
             requestsInFlight = Math.max(0, requestsInFlight - 1);
             prefetchMaybeComplete();
             Qt.callLater(processQueue);

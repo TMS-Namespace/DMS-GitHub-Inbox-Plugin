@@ -1,4 +1,5 @@
 // InboxOperations.test.qml - covers optimistic inbox operations and state reconciliation.
+import "../../../../../../src/Plugin/JS/Contracts/Inbox/InboxOperationKind.js" as InboxOperationKind
 import "../../../../../../src/Plugin/JS/Helpers/Inbox/InboxOperationRules.js" as InboxOperationRules
 import "../../../../../../src/Plugin/QML"
 import DuxTestDoubles
@@ -215,6 +216,43 @@ TestCase {
         tryCompare(errorSpy, "count", 1);
         compare(errorSpy.signalArguments[0][0], "Action failed (HTTP 403).");
         compare(appliedSpy.count, 0);
+    }
+
+    // A request the provider cannot build fails like a rejected process: the optimistic read rolls back and the error is reported.
+    function test_rejectedRequestRollsBackAndReportsTheRejection() {
+        operations.providerApi = Object.assign({
+        }, fakeProviderApi, {
+            "buildThreadActionRequest": function() {
+                return null;
+            }
+        });
+        operations.markThreadReadAfterOpen("42");
+        tryCompare(appliedSpy, "count", 2);
+        compare(appliedSpy.signalArguments[0][0], InboxOperationKind.ThreadReadPending);
+        compare(appliedSpy.signalArguments[1][0], InboxOperationKind.ThreadReadRevert);
+        compare(appliedSpy.signalArguments[1][1], "42");
+        tryCompare(errorSpy, "count", 1);
+        compare(errorSpy.signalArguments[0][0], "The provider rejected this inbox operation.");
+        compare(ProcessSimulator.runs.length, 0);
+    }
+
+    // A read queued while a fetch runs is held back until the fetch ends, then starts.
+    function test_queuedReadWaitsForTheFetchToEnd() {
+        ProcessSimulator.responder = function() {
+            return {
+                "exitCode": 0,
+                "stdout": ["204"]
+            };
+        };
+        operations.isLoading = true;
+        operations.markThreadReadAfterOpen("42");
+        compare(appliedSpy.count, 1);
+        compare(ProcessSimulator.runs.length, 0);
+        operations.isLoading = false;
+        operations.processPendingReadQueue();
+        tryCompare(appliedSpy, "count", 2);
+        compare(appliedSpy.signalArguments[1][0], InboxOperationKind.ThreadReadSync);
+        compare(ProcessSimulator.runs.length, 1);
     }
 
     name: "InboxOperations"

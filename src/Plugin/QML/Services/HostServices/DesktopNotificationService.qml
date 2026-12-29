@@ -9,6 +9,7 @@ Item {
     id: service
 
     property var cacheCoordinator: null
+    property real authorErrorNotificationAt: 0
     property real errorNotificationAt: 0
     property string errorNotificationText: ""
     property var fallbackIcon: ""
@@ -101,7 +102,18 @@ Item {
         return command;
     }
 
-    // Throttle all error texts from this source with one cooldown; manual failures stay inline.
+    // Report a failed author-detail lookup on its own cooldown, so it cannot hide a refresh failure.
+    function notifyAuthorError() {
+        let now = Date.now();
+        if (authorErrorNotificationAt > 0 && now - authorErrorNotificationAt < PluginConstants.errorNotificationRepeatMs)
+            return false;
+
+        authorErrorNotificationAt = now;
+        _sendErrorNotification(PluginConstants.authorFailedNotificationTitle, PluginConstants.authorFailedNotificationText);
+        return true;
+    }
+
+    // Throttle all refresh error texts from this source with one cooldown; manual failures stay inline.
     function notifyFetchError(message, wasManual) {
         if (wasManual)
             return false;
@@ -116,11 +128,16 @@ Item {
 
         errorNotificationText = text;
         errorNotificationAt = now;
+        _sendErrorNotification(PluginConstants.refreshFailedNotificationTitle, text);
+        return true;
+    }
+
+    // Show one error notification through the built-in CLI with normal urgency.
+    function _sendErrorNotification(title, text) {
         notifyProcessDef.createObject(service, {
-            "command": [PluginConstants.desktopShellCommand, PluginConstants.desktopShellNotifySubcommand, "-a", PluginConstants.notificationAppName, "-u", "normal", "-t", String(PluginConstants.notificationExpireMs), "--", "GitHub Inbox refresh failed", text],
+            "command": [PluginConstants.desktopShellCommand, PluginConstants.desktopShellNotifySubcommand, "-a", PluginConstants.notificationAppName, "-u", "normal", "-t", String(PluginConstants.notificationExpireMs), "--", title, text],
             "running": true
         });
-        return true;
     }
 
     // Keep the latest nonempty message batch pending until notification delivery.
@@ -130,8 +147,9 @@ Item {
 
     }
 
-    // Clear the error-notification cooldown and pending notification batch.
+    // Clear both error-notification cooldowns and the pending notification batch.
     function reset() {
+        authorErrorNotificationAt = 0;
         errorNotificationAt = 0;
         errorNotificationText = "";
         clearPending();
