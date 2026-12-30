@@ -12,6 +12,9 @@ var shellInterpreter = "bash";
 // Milliseconds in one second, used to convert saved intervals and timestamps between seconds and milliseconds.
 var millisecondsPerSecond = 1000;
 
+// Milliseconds in one day, used to turn "older than N days" settings and calendar boundaries into elapsed time.
+var millisecondsPerDay = 86400000;
+
 // Largest unread count shown as a plain number; anything higher is shown as the maximum followed by a plus sign.
 var unreadCountDisplayMaximum = 999;
 

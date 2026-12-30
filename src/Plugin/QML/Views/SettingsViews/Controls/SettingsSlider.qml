@@ -41,11 +41,14 @@ Column {
     width: parent.width
     Component.onCompleted: loadValue()
 
+    // An empty label hides the heading, for a slider whose paired toggle already names it.
     StyledText {
         color: Theme.surfaceText
         font.pixelSize: Theme.fontSizeMedium
         font.weight: Font.Medium
+        objectName: "settingsSliderLabel"
         text: sliderSetting.label
+        visible: sliderSetting.label !== ""
     }
 
     StyledText {

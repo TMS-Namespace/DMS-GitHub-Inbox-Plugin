@@ -217,9 +217,11 @@ QtObject {
                 pendingDoneThreadState = pendingCopy;
                 _removePendingDoneMessage(threadId);
             }
+            // The provider accepted the Done request, so the thread leaves the list now; a manual Done has already removed it, and then nothing changes.
+            let remaining = InboxOperationRules.withoutThread(messages, threadId);
             return {
-                "items": messages,
-                "unreadChanged": false
+                "items": remaining,
+                "unreadChanged": remaining !== messages
             };
         }
         if (actionType === InboxOperationKind.ThreadDoneRevert) {

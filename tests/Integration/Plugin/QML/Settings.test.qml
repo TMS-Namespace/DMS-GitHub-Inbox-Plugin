@@ -20,6 +20,8 @@ TestCase {
     // Pause that lets one keystroke's feedback settle, and the idle pause after which the draft must stay untouched.
     readonly property int keystrokeSettleMs: 50
     readonly property int idleFeedbackWaitMs: 650
+    // A cache folder the page is told about, as the settings lookup reports it.
+    readonly property string cacheFolderPath: "/home/example/.cache/dms-github-inbox-plugin"
 
     // Move a slider the way the host control does: it changes its value, then reports the choice.
     function chooseSliderValue(setting, value) {
@@ -127,6 +129,24 @@ TestCase {
         let dependencyStatus = findChild(page, "dependencyStatus");
         verify(dependencyStatus);
         verify(dependencyStatus.text.indexOf("curl, jq") >= 0);
+        page.destroy();
+    }
+
+    // The cleanup group shows the cache folder as a link: inactive while the folder is unknown, and once known a click opens that folder.
+    function test_cacheFolderIsALinkInTheCleanupGroupOnceItIsKnown() {
+        fakePluginService.values = ({
+        });
+        fakePluginService.writes = [];
+        let page = createSettings();
+        let link = findChild(page, "cacheFolderLink");
+        let area = findChild(page, "cacheFolderLinkArea");
+        verify(link, "the cleanup group must show the cache folder");
+        verifyInSection(link, findChild(page, "cacheSettingsSection"));
+        compare(area.enabled, false);
+        page.cacheRootPath = cacheFolderPath;
+        compare(link.text, cacheFolderPath);
+        compare(area.enabled, true);
+        compare(fakePluginService.writes.length, 0);
         page.destroy();
     }
 

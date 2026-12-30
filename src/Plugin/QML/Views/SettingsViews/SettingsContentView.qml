@@ -1,20 +1,20 @@
-// SettingsContentView.qml - composes the settings sections and persistence controls.
+// SettingsContentView.qml - composes the settings groups in page order and passes the token state to the Authentication group.
 pragma ComponentBehavior: Bound
 
 import "../.."
 import QtQuick
-import QtQuick.Layouts
 import qs.Common
 
 Column {
     id: settingsColumn
 
     // The provider's credential form once it has loaded; read untyped because each provider supplies its own form.
-    readonly property var credentialForm: credentialLoader.item
-    property bool saveFailed: false
-    property var tokenEditedCallback: null
-    property string tokenStatusMessage: ""
-    property string tokenValue: ""
+    readonly property var credentialForm: authenticationGroup.credentialForm
+    property alias cachePath: cacheGroup.cachePath
+    property alias saveFailed: authenticationGroup.saveFailed
+    property alias tokenEditedCallback: authenticationGroup.tokenEditedCallback
+    property alias tokenStatusMessage: authenticationGroup.tokenStatusMessage
+    property alias tokenValue: authenticationGroup.tokenValue
 
     signal clearCacheRequested()
     signal tokenEditingFinished(string value)
@@ -32,48 +32,23 @@ Column {
     SettingsIntroView {
     }
 
-    SettingsSection {
-        description: ProvidersManager.activeProperties.credentialDescription || ""
-        iconName: "key"
-        sectionName: "authenticationSettingsSection"
-        title: "Authentication"
+    SettingsAuthenticationView {
+        id: authenticationGroup
 
-        Loader {
-            id: credentialLoader
-
-            Layout.fillWidth: true
-            sourceComponent: ProvidersManager.activeEntry.credentialSettingsType
-            // Bind the provider's credential form to this settings column once it has loaded.
-            onLoaded: {
-                settingsColumn.credentialForm.saveFailed = Qt.binding(() => {
-                    return settingsColumn.saveFailed;
-                });
-                settingsColumn.credentialForm.statusMessage = Qt.binding(() => {
-                    return settingsColumn.tokenStatusMessage;
-                });
-                settingsColumn.credentialForm.tokenValue = Qt.binding(() => {
-                    return settingsColumn.tokenValue;
-                });
-                settingsColumn.credentialForm.tokenEdited.connect((value) => {
-                    if (settingsColumn.tokenEditedCallback)
-                        settingsColumn.tokenEditedCallback(value);
-
-                });
-                settingsColumn.credentialForm.tokenEditingFinished.connect((value) => {
-                    return settingsColumn.tokenEditingFinished(value);
-                });
-                settingsColumn.credentialForm.tokenHelpRequested.connect(() => {
-                    return Qt.openUrlExternally(ProvidersManager.activeProperties.credentialSettingsUrl);
-                });
-            }
+        onTokenEditingFinished: (value) => {
+            return settingsColumn.tokenEditingFinished(value);
         }
-
     }
 
     SettingsPreferencesView {
     }
 
+    SettingsAutomationView {
+    }
+
     SettingsCacheView {
+        id: cacheGroup
+
         onClearCacheRequested: settingsColumn.clearCacheRequested()
     }
 

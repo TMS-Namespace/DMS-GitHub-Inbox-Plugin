@@ -59,6 +59,36 @@ TestCase {
         compare(notifications.messageNotificationCommand([]), []);
     }
 
+    // Auto-marking failures have their own cooldown: they do not share the refresh cooldown, and changing the account clears them.
+    function test_autoMarkFailuresHaveTheirOwnCooldown() {
+        verify(notifications.notifyAutoMarkError("Action failed"));
+        verify(!notifications.notifyAutoMarkError("Another failure"));
+        compare(notifications.errorNotificationAt, 0);
+        verify(notifications.notifyFetchError("Refresh error", false));
+        notifications.reset();
+        compare(notifications.autoMarkErrorNotificationAt, 0);
+        verify(notifications.notifyAutoMarkError("Action failed"));
+    }
+
+    // A report without a failure is sent only when notifications are on, and sends no failure notification.
+    function test_autoMarkReportFollowsTheNotificationSetting() {
+        notifications.notificationsEnabled = false;
+        verify(!notifications.notifyAutoMarkSettled(["owner/one: 1 message auto marked as done"], ""));
+        compare(notifications.autoMarkErrorNotificationAt, 0);
+        notifications.notificationsEnabled = true;
+        verify(notifications.notifyAutoMarkSettled(["owner/one: 1 message auto marked as done"], ""));
+        verify(!notifications.notifyAutoMarkSettled([], ""));
+    }
+
+    // The report uses low urgency, and a failure uses normal urgency, as a refresh failure does.
+    function test_notificationCommandCarriesItsUrgency() {
+        let report = notifications.notificationCommand(PluginConstants.autoMarkReportNotificationTitle, "owner/one: 1 message auto marked as done", PluginConstants.notificationLowUrgency);
+        compare(report[report.indexOf("-u") + 1], PluginConstants.notificationLowUrgency);
+        compare(report.slice(-messageTailArgumentCount), ["--", PluginConstants.autoMarkReportNotificationTitle, "owner/one: 1 message auto marked as done"]);
+        let failure = notifications.notificationCommand(PluginConstants.autoMarkFailedNotificationTitle, "1 message failed.", PluginConstants.notificationNormalUrgency);
+        compare(failure[failure.indexOf("-u") + 1], PluginConstants.notificationNormalUrgency);
+    }
+
     name: "DesktopNotificationService"
 
     DesktopNotificationService {

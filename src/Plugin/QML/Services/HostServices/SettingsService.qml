@@ -1,5 +1,6 @@
 // SettingsService.qml - dependency validation and token persistence for the active provider.
 import "../.."
+import "../../../JS/Helpers/Cache/CacheCommands.js" as CacheCommands
 import "../../../JS/Helpers/Cache/LocalPaths.js" as LocalPaths
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -8,6 +9,8 @@ import Quickshell.Io
 Item {
     id: service
 
+    // The folder that holds the plugin's cache, as the cache service resolves it; empty until the lookup finishes or when it fails.
+    property string cacheRootPath: ""
     property bool _tokenEdited: false
     property bool _tokenEditing: false
     property bool dependenciesChecked: false
@@ -31,6 +34,16 @@ Item {
         dependencyCheck.output = "";
         dependencyCheck.command = [PluginConstants.shellInterpreter, LocalPaths.fromUrl(Qt.resolvedUrl("../Scripts/CheckDependencies.sh"))].concat(service.requiredCommands);
         dependencyCheck.running = true;
+    }
+
+    // Look up the cache folder with the same script and name the cache service uses, so the settings link opens the folder the widget writes.
+    function resolveCacheRoot() {
+        if (cacheRootProcess.running)
+            return ;
+
+        cacheRootProcess.output = "";
+        cacheRootProcess.command = CacheCommands.buildCacheRootResolveCommand(LocalPaths.fromUrl(Qt.resolvedUrl("../Scripts/ResolveCacheRoot.sh")), PluginConstants.cacheRootDirectoryName);
+        cacheRootProcess.running = true;
     }
 
     // Ignore focus changes without edits and duplicate completion signals from the native field.
@@ -89,6 +102,24 @@ Item {
         stdout: SplitParser {
             onRead: (line) => {
                 return dependencyCheck.output += line + "\n";
+            }
+        }
+
+    }
+
+    Process {
+        id: cacheRootProcess
+
+        property string output: ""
+
+        onExited: (exitCode) => {
+            service.cacheRootPath = exitCode === 0 ? cacheRootProcess.output.trim() : "";
+            cacheRootProcess.output = "";
+        }
+
+        stdout: SplitParser {
+            onRead: (line) => {
+                return cacheRootProcess.output += line + "\n";
             }
         }
 

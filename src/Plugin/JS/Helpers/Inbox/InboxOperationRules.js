@@ -46,6 +46,17 @@ function createOperation(source) {
     };
 }
 
+// Return the messages without the given thread once the provider has accepted its Done request; the same list comes back when the thread is not in it.
+function withoutThread(messages, threadId) {
+    if (!threadId || !messages) return messages;
+
+    var remaining = [];
+    for (var index = 0; index < messages.length; index++) {
+        if (!messages[index] || messages[index].threadId !== threadId) remaining.push(messages[index]);
+    }
+    return remaining.length === messages.length ? messages : remaining;
+}
+
 // Apply a successful or optimistic action without mutating the caller's messages.
 function applyMessageAction(operation, messages) {
     var actionType = operation.actionType;

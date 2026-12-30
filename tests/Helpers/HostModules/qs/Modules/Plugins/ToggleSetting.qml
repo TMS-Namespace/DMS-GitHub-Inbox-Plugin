@@ -7,6 +7,8 @@ Item {
     required property string label
     required property string settingKey
     property bool value: defaultValue
+    // Saves wait until the saved value has been loaded, as the host toggle does, so a default never overwrites a saved choice.
+    property bool isInitialized: false
 
     function _findSettings() {
         let current = parent;
@@ -21,12 +23,16 @@ Item {
 
     function loadValue() {
         let settings = _findSettings();
-        if (settings)
+        if (settings) {
             value = settings.loadValue(settingKey, defaultValue);
-
+            isInitialized = true;
+        }
     }
 
     onValueChanged: {
+        if (!isInitialized)
+            return ;
+
         let settings = _findSettings();
         if (settings)
             settings.saveValue(settingKey, value);
