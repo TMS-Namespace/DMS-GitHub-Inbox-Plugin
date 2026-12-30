@@ -10,6 +10,7 @@ import qs.Modules.Plugins
 PluginSettings {
     id: root
 
+    property alias cacheRootPath: settingsService.cacheRootPath
     property alias dependenciesChecked: settingsService.dependenciesChecked
     property alias dependenciesReady: settingsService.dependenciesReady
     readonly property string displayedTokenValidationError: settingsService.displayedTokenValidationError
@@ -26,6 +27,7 @@ PluginSettings {
             settingsContent.loadSettings();
 
         settingsService.checkDependencies();
+        settingsService.resolveCacheRoot();
     }
     onPluginServiceChanged: {
         if (pluginService) {
@@ -55,6 +57,7 @@ PluginSettings {
 
         height: visible ? implicitHeight : 0
         saveFailed: root.tokenSaveFailed || root.displayedTokenValidationError !== ""
+        cachePath: settingsService.cacheRootPath
         tokenEditedCallback: function(value) {
             settingsService.updateTokenDraft(value);
         }

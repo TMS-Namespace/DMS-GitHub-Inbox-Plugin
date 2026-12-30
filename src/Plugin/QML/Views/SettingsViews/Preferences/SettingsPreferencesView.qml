@@ -1,7 +1,7 @@
 // SettingsPreferencesView.qml - grouped inbox behaviour and presentation preferences.
 pragma ComponentBehavior: Bound
 
-import "../.."
+import "../../.."
 import QtQuick
 import QtQuick.Layouts
 import qs.Common

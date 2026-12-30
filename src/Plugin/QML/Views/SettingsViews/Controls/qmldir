@@ -1,0 +1,5 @@
+SettingsSection 1.0 SettingsSection.qml
+SettingsSubgroup 1.0 SettingsSubgroup.qml
+SettingsToggleSection 1.0 SettingsToggleSection.qml
+SettingsSlider 1.0 SettingsSlider.qml
+SettingsOptionCard 1.0 SettingsOptionCard.qml

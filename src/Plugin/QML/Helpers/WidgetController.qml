@@ -14,6 +14,7 @@ pragma ComponentBehavior: Bound
 import ".."
 import "../../JS/Contracts/Inbox/InboxOperationKind.js" as InboxOperationKind
 import "../../JS/Contracts/RequestContracts.js" as RequestContracts
+import "../../JS/Helpers/Inbox/AutoMarkRules.js" as AutoMarkRules
 import "../../JS/Helpers/Inbox/InboxOperationRules.js" as InboxOperationRules
 import "../../JS/Helpers/Inbox/InboxRules.js" as InboxRules
 import QtQml
@@ -57,6 +58,7 @@ Item {
     property real lastUpdated: 0
     property alias loadAuthorInfo: preferences.loadAuthorInfo
     property alias messagesForView: inboxViewState.messagesForView
+    readonly property var notificationService: desktopNotifications
     readonly property var operationService: inboxOperations
     property alias participationFilter: preferences.participationFilter
     property var pluginData: ({
@@ -97,6 +99,16 @@ Item {
     // Read-only access for tests that check how the message rules are wired to the provider.
     readonly property alias messageState: inboxMessageState
 
+    // Leave out of the announcement the new messages that auto-marking clears, so a long absence does not notify about each of them.
+    function _announceableMessages(newMessages, items) {
+        let markedThreadIds = {
+        };
+        for (let mark of plannedAutoMarks(items)) markedThreadIds[mark.threadId] = true
+        return (newMessages || []).filter((message) => {
+            return !markedThreadIds[message.threadId];
+        });
+    }
+
     // Replace the cached inbox with the fetched threads; the provider is the source of truth.
     function _applyFetchedMessages(items) {
         let nextItems = inboxMessageState.mergeCachedMessageFields(RequestContracts.createMergeRequest({
@@ -120,7 +132,7 @@ Item {
             PluginLogger.debugElapsed("Widget", _perfStartMs, "_applyFetchedMessages --- unchanged, skipped UI/cache/enrichment");
             return false;
         }
-        let newMessages = desktopNotifications.detectNewMessages(inboxMessages, nextItems);
+        let newMessages = controller._announceableMessages(desktopNotifications.detectNewMessages(inboxMessages, nextItems), nextItems);
         inboxMessages = nextItems;
         unreadCount = nextUnread;
         inboxViewState.queue(nextItems);
@@ -187,8 +199,9 @@ Item {
             inboxEnrichment.pruneAuthorCaches(inboxMessages);
 
         _scheduleApiStatsRefreshComplete();
-        // Read requests queued during the fetch were held back by isLoading; start them now that it has ended.
+        // Read and Done requests queued during the fetch, including auto-marked Done requests, were held back by isLoading; start them now that it has ended.
         Qt.callLater(inboxOperations.processPendingReadQueue);
+        Qt.callLater(inboxOperations.processPendingDoneQueue);
         inboxFetch.retryIfQueued();
     }
 
@@ -297,6 +310,24 @@ Item {
         inboxMessages = nextItems;
         inboxViewState.replace(nextItems);
         _persistMessages();
+    }
+
+    // The messages the auto-marking policy selects from a list; empty unless the policy is on, consistent and has a token.
+    function plannedAutoMarks(messages) {
+        if (!token || !preferencesService.autoMarkEnabled || preferencesService.autoMarkProblems.length > 0)
+            return [];
+
+        return AutoMarkRules.planAutoMarks(messages, preferencesService.autoMarkPolicy, Date.now());
+    }
+
+    // Apply the auto-marking policy to the messages of the latest fetch.
+    function applyAutoMarking() {
+        let marks = plannedAutoMarks(inboxMessages);
+        if (marks.length === 0)
+            return ;
+
+        PluginLogger.debug("AutoMark", "marked=" + marks.length + " action=" + preferencesService.autoMarkAction);
+        inboxOperations.markThreadsAutomatically(marks, preferencesService.autoMarkAction);
     }
 
     // Store the date-group expansion state that the popup reports after the user changes it.
@@ -520,6 +551,7 @@ Item {
         onFetchResultReady: function(items, unreadCount) {
             PluginLogger.debugElapsed("Widget", controller._perfStartMs, "onFetchComplete --- items=" + items.length + " unread=" + unreadCount);
             let changed = controller._applyFetchedMessages(items);
+            controller.applyAutoMarking();
             authorFetch.prefetchPending = false;
             inboxEnrichment.scheduleBackgroundEnrichment(controller.inboxMessages);
             controller._finalizeFetchCycle(changed);
@@ -577,6 +609,11 @@ Item {
         token: controller.token
         onIsBusyChanged: {
             refreshCoordinator.noteOperationBusyChanged(isBusy);
+        }
+        onAutoMarkSettled: function(summaryLines, failureText) {
+            // The report of the messages taken follows its setting; failures are always passed on.
+            let report = controller.preferencesService.autoMarkReportEnabled ? summaryLines : [];
+            desktopNotifications.notifyAutoMarkSettled(report, failureText);
         }
         onOperationApplied: function(actionType, threadId, repositoryFullName, threadIds) {
             let result = inboxOperations.applyResult(InboxOperationRules.createOperation({

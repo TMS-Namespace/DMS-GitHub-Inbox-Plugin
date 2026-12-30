@@ -11,3 +11,4 @@ DSpinner 1.0 DSpinner.qml
 DTooltipHost 1.0 DTooltipHost.qml
 DCollapsibleSection 1.0 DCollapsibleSection.qml
 DSlider 1.0 DSlider.qml
+DToggle 1.0 DToggle.qml

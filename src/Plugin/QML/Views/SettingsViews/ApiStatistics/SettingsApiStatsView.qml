@@ -1,7 +1,7 @@
 // SettingsApiStatsView.qml - expandable API request statistics table.
 pragma ComponentBehavior: Bound
 
-import "../.."
+import "../../.."
 import QtQuick
 import QtQuick.Layouts
 import qs.Common

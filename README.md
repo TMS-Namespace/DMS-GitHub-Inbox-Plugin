@@ -57,8 +57,10 @@ _Recommended token scope_:
 ## Version History
 
 - Unreleased
-    - Improvement: GitHub finally fixed their API by adding [`is_done`](https://skmtc.dev/github/apis/rest/revisions/2dc97f59b324/changelog) filtering flag. So there is no need anymore for the heuristic analysis of what messages are `done`, that we had before as a workaround (thanks to [wuzzeb](https://github.com/wuzzeb)).
+    - New: Automatic message marking: to reduce noise, now you can configure the plugin to automatically mark old or noisy repos as `done` or `read`.
     - New: Setting for the number of inbox pages to fetch.
+    - New: Show `URL` of the page that will be opened in the tooltips.
+    - Improvement: GitHub finally fixed their API by adding [`is_done`](https://skmtc.dev/github/apis/rest/revisions/2dc97f59b324/changelog) filtering flag. So there is no need anymore for the heuristic analysis of what messages are `done`, that we had before as a workaround (thanks to [wuzzeb](https://github.com/wuzzeb)).
     - Improvement: Optimized popup opening speed.
     - Improvement: Various cosmetic changes, including some animations.
     - Improvement: Structural refactoring for easier future maintenance.

@@ -6,12 +6,9 @@
 .import "../PluginJsConstants.js" as PluginJsConstants
 .import "../../Contracts/Inbox/DateBucket.js" as DateBucket
 
-// Time units that turn milliseconds into the day, hour and minute boundaries used by the labels.
-const HOURS_PER_DAY = 24;
+// Time units that turn milliseconds into the minute and hour boundaries used by the labels.
 const MINUTES_PER_HOUR = 60;
 const SECONDS_PER_MINUTE = 60;
-const MILLISECONDS_PER_DAY =
-    HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * PluginJsConstants.millisecondsPerSecond;
 // A week has seven days; the Sunday-based UTC weekday becomes Monday-based when six is added before the remainder.
 const DAYS_PER_WEEK = 7;
 // Unit word used in "N day(s) ago" labels for ages within the last week.
@@ -22,7 +19,9 @@ const JUST_NOW_SECOND_LIMIT = 10;
 
 // Represent a UTC calendar date independently of the local timezone and daylight saving.
 function utcDayNumber(value) {
-    return Math.floor(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()) / MILLISECONDS_PER_DAY);
+    return Math.floor(
+        Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()) / PluginJsConstants.millisecondsPerDay
+    );
 }
 
 // Return the UTC weekday of a date with Monday as zero and Sunday as six.

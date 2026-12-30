@@ -10,6 +10,7 @@ Item {
 
     property var cacheCoordinator: null
     property real authorErrorNotificationAt: 0
+    property real autoMarkErrorNotificationAt: 0
     property real errorNotificationAt: 0
     property string errorNotificationText: ""
     property var fallbackIcon: ""
@@ -102,6 +103,32 @@ Item {
         return command;
     }
 
+    // Report what auto-marking finished: the marked messages per repository as one low-urgency notification when notifications are on, then any failure on its own cooldown.
+    function notifyAutoMarkSettled(summaryLines, failureText) {
+        let lines = summaryLines || [];
+        let sent = false;
+        if (notificationsEnabled && lines.length > 0) {
+            _sendNotification(PluginConstants.autoMarkReportNotificationTitle, lines.join("\n"), PluginConstants.notificationLowUrgency);
+            sent = true;
+        }
+        return notifyAutoMarkError(failureText) || sent;
+    }
+
+    // Report a failed auto-marking run on its own cooldown, like a refresh failure, so it cannot hide or be hidden by other errors.
+    function notifyAutoMarkError(message) {
+        let text = String(message || "").trim();
+        if (!text)
+            return false;
+
+        let now = Date.now();
+        if (autoMarkErrorNotificationAt > 0 && now - autoMarkErrorNotificationAt < PluginConstants.errorNotificationRepeatMs)
+            return false;
+
+        autoMarkErrorNotificationAt = now;
+        _sendErrorNotification(PluginConstants.autoMarkFailedNotificationTitle, text);
+        return true;
+    }
+
     // Report a failed author-detail lookup on its own cooldown, so it cannot hide a refresh failure.
     function notifyAuthorError() {
         let now = Date.now();
@@ -132,12 +159,22 @@ Item {
         return true;
     }
 
-    // Show one error notification through the built-in CLI with normal urgency.
-    function _sendErrorNotification(title, text) {
+    // Build the built-in CLI command that shows one notification with the given urgency, with the title and text as separate arguments.
+    function notificationCommand(title, text, urgency) {
+        return [PluginConstants.desktopShellCommand, PluginConstants.desktopShellNotifySubcommand, "-a", PluginConstants.notificationAppName, "-u", urgency, "-t", String(PluginConstants.notificationExpireMs), "--", title, text];
+    }
+
+    // Show one notification through the built-in CLI.
+    function _sendNotification(title, text, urgency) {
         notifyProcessDef.createObject(service, {
-            "command": [PluginConstants.desktopShellCommand, PluginConstants.desktopShellNotifySubcommand, "-a", PluginConstants.notificationAppName, "-u", "normal", "-t", String(PluginConstants.notificationExpireMs), "--", title, text],
+            "command": notificationCommand(title, text, urgency),
             "running": true
         });
+    }
+
+    // Show one error notification through the built-in CLI with normal urgency.
+    function _sendErrorNotification(title, text) {
+        _sendNotification(title, text, PluginConstants.notificationNormalUrgency);
     }
 
     // Keep the latest nonempty message batch pending until notification delivery.
@@ -150,6 +187,7 @@ Item {
     // Clear both error-notification cooldowns and the pending notification batch.
     function reset() {
         authorErrorNotificationAt = 0;
+        autoMarkErrorNotificationAt = 0;
         errorNotificationAt = 0;
         errorNotificationText = "";
         clearPending();

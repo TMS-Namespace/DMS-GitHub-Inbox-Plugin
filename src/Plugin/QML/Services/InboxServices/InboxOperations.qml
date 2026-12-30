@@ -2,8 +2,10 @@
 pragma ComponentBehavior: Bound
 
 import "../.."
+import "../../../JS/Contracts/Automation/AutoMarkAction.js" as AutoMarkAction
 import "../../../JS/Contracts/Inbox/InboxOperationKind.js" as InboxOperationKind
 import "../../../JS/Contracts/ThreadActionVerb.js" as ThreadActionVerb
+import "../../../JS/Helpers/Inbox/AutoMarkReport.js" as AutoMarkReport
 import "../../../JS/Helpers/Inbox/InboxOperationRules.js" as InboxOperationRules
 import QtQuick
 
@@ -18,10 +20,18 @@ Item {
     property alias pendingDoneThreadState: operationState.pendingDoneThreadState
     property alias pendingReadMessagesByThread: operationState.pendingReadMessagesByThread
     property var providerApi: null
+    // The auto-marking runs that still wait for their requests, keyed by action.
+    property var autoMarkRuns: ({
+    })
+    // The threads whose auto-marked Done request is queued or in flight. They stay in the list until the provider accepts the request, so this set stops a later fetch from queuing them twice.
+    property var autoMarkDonePendingByThread: ({
+    })
     property string token: ""
 
     signal operationApplied(string actionType, string threadId, string repositoryFullName, var threadIds)
     signal operationError(string errorMessage)
+    // Reports a finished auto-marking run: the per-repository lines for the marked messages and the failure text, empty when nothing failed.
+    signal autoMarkSettled(var summaryLines, string failureText)
     signal stateUpdated()
 
     // Reserve Done IDs until the corresponding requests complete or fail.
@@ -67,6 +77,50 @@ Item {
     // Send an action to the provider-backed mutation service.
     function _runProviderMutation(request, actionType, threadId, repositoryFullName) {
         mutationService.run(request, actionType, threadId, repositoryFullName);
+    }
+
+    // Count the result of a sync request toward the auto-marking run that selected its thread, and report the run once it settles.
+    function _recordAutoMarkOutcome(actionType, threadId, success, errorMessage) {
+        let action = "";
+        if (actionType === InboxOperationKind.ThreadDoneSync)
+            action = AutoMarkAction.Done;
+        else if (actionType === InboxOperationKind.ThreadReadSync)
+            action = AutoMarkAction.Read;
+        let run = action ? autoMarkRuns[action] : null;
+        if (run && AutoMarkReport.recordOutcome(run, threadId, success, errorMessage))
+            _settleAutoMarkRun(action);
+
+    }
+
+    // Report the finished run of one action, then forget it so a later fetch starts a new run.
+    function _settleAutoMarkRun(action) {
+        let run = autoMarkRuns[action];
+        delete autoMarkRuns[action];
+        autoMarkSettled(AutoMarkReport.summaryLines(run), AutoMarkReport.failureText(run));
+    }
+
+    // Report whether a thread's auto-marked Done request is still queued or in flight, so a fetch does not select it again.
+    function isAutoMarkDonePending(threadId) {
+        return autoMarkDonePendingByThread[threadId] === true;
+    }
+
+    // Remember the threads whose auto-marked Done requests are now queued.
+    function _markAutoDonePending(threadIds) {
+        let next = Object.assign({
+        }, autoMarkDonePendingByThread);
+        for (let threadId of threadIds) next[threadId] = true
+        autoMarkDonePendingByThread = next;
+    }
+
+    // Forget a thread's auto-marked Done request once its provider result has arrived, whether it was accepted or rejected.
+    function _releaseAutoDonePending(actionType, threadId) {
+        if (actionType !== InboxOperationKind.ThreadDoneSync || !autoMarkDonePendingByThread[threadId])
+            return ;
+
+        let next = Object.assign({
+        }, autoMarkDonePendingByThread);
+        delete next[threadId];
+        autoMarkDonePendingByThread = next;
     }
 
     // Preserve optimistic read flags when a refreshed snapshot arrives.
@@ -166,7 +220,7 @@ Item {
         if (threadIds.length === 0)
             return ;
 
-        operationApplied("threads_read", "", "", threadIds);
+        operationApplied(InboxOperationKind.ThreadsRead, "", "", threadIds);
         _queueThreadReadSync(threadIds);
     }
 
@@ -182,6 +236,38 @@ Item {
         operationApplied(InboxOperationKind.ThreadsDone, "", "", threadIds);
         _addPendingDoneThreadIds(threadIds);
         _queueThreadDoneSync(threadIds);
+    }
+
+    // Apply auto-marking to the selected messages, as read or done, and queue their remote requests.
+    // Done follows the manual Done path: the same queue and the same provider request. Unlike a manual Done, it changes nothing locally, so the thread stays listed until the provider accepts it.
+    // Read stays optimistic, as a manual read is. Auto-marking runs while the fetch is still loading, so the queue starts the requests once the fetch cycle ends.
+    // The threads join the run of their action, which reports once every one of its requests has a result.
+    function markThreadsAutomatically(messages, action) {
+        let isDone = action === AutoMarkAction.Done;
+        let threadIds = InboxOperationRules.collectThreadIds(messages, !isDone);
+        if (isDone) {
+            let notPending = [];
+            for (let threadId of threadIds) {
+                if (!isAutoMarkDonePending(threadId))
+                    notPending.push(threadId);
+
+            }
+            threadIds = notPending;
+        }
+        if (threadIds.length === 0)
+            return ;
+
+        let runAction = isDone ? AutoMarkAction.Done : AutoMarkAction.Read;
+        let run = autoMarkRuns[runAction] || AutoMarkReport.createRun(runAction);
+        AutoMarkReport.addThreads(run, threadIds, messages);
+        autoMarkRuns[runAction] = run;
+        if (isDone) {
+            _markAutoDonePending(threadIds);
+            _queueThreadDoneSync(threadIds);
+            return ;
+        }
+        operationApplied(InboxOperationKind.ThreadsRead, "", "", threadIds);
+        _queueThreadReadSync(threadIds);
     }
 
     // Start one queued Done mutation when the provider and widget are ready.
@@ -206,8 +292,14 @@ Item {
 
     }
 
-    // Invalidate active requests and clear queued and optimistic work.
+    // Invalidate active requests and clear queued and optimistic work; auto-marking runs still waiting settle as stopped, not failed.
     function resetState() {
+        for (let action of Object.keys(autoMarkRuns)) {
+            AutoMarkReport.stopRun(autoMarkRuns[action]);
+            _settleAutoMarkRun(action);
+        }
+        autoMarkDonePendingByThread = ({
+        });
         mutationService.reset();
         mutationQueue.reset();
         operationState.reset();
@@ -236,6 +328,8 @@ Item {
                 operations._handleMutationFailure(actionType, threadId);
                 operations.operationError(errorMessage);
             }
+            operations._releaseAutoDonePending(actionType, threadId);
+            operations._recordAutoMarkOutcome(actionType, threadId, success, errorMessage);
             Qt.callLater(operations._processPendingOperationQueues);
         }
     }

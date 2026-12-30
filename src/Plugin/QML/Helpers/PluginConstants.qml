@@ -78,6 +78,45 @@ QtObject {
     /// Minimum allowed value for the title lines setting.
     readonly property int minTitleLines: 1
     // =========================================================================
+    // Automation - Default Values And Bounds
+    // =========================================================================
+    /// Whether auto-marking is on before the user turns it on in settings; it is off by default.
+    readonly property bool defaultAutoMarkEnabled: false
+    /// Whether the report of the messages that auto-marking took is shown as a notification, on by default.
+    readonly property bool defaultAutoMarkReportEnabled: true
+    /// Whether the age condition, which triggers a repository with an old message, is on by default.
+    readonly property bool defaultAutoMarkTriggerAgeEnabled: true
+    /// Default age in days after which a message is old enough to trigger its repository.
+    readonly property int defaultAutoMarkTriggerAgeDays: 5
+    /// Smallest age in days that the age condition accepts.
+    readonly property int minAutoMarkTriggerAgeDays: 1
+    /// Largest age in days that the age condition accepts.
+    readonly property int maxAutoMarkTriggerAgeDays: 300
+    /// Whether the count condition, which triggers a repository with many messages, is on by default.
+    readonly property bool defaultAutoMarkTriggerCountEnabled: true
+    /// Default number of messages in one repository above which the repository is triggered.
+    readonly property int defaultAutoMarkTriggerCountAbove: 10
+    /// Smallest message count that the count condition accepts.
+    readonly property int minAutoMarkTriggerCountAbove: 3
+    /// Largest message count that the count condition accepts.
+    readonly property int maxAutoMarkTriggerCountAbove: 50
+    /// Whether the age option, which marks the messages of a triggered repository older than a number of days, is on by default.
+    readonly property bool defaultAutoMarkScopeAgeEnabled: true
+    /// Default age in days after which a message of a triggered repository is marked.
+    readonly property int defaultAutoMarkScopeAgeDays: 5
+    /// Smallest age in days that the age option accepts.
+    readonly property int minAutoMarkScopeAgeDays: 1
+    /// Largest age in days that the action's age option accepts.
+    readonly property int maxAutoMarkScopeAgeDays: 60
+    /// Whether the first option, which marks the messages after the first ones, is on by default.
+    readonly property bool defaultAutoMarkScopeFirstEnabled: true
+    /// Default number of messages, counted from the newest, that a triggered repository keeps unmarked under the first option.
+    readonly property int defaultAutoMarkScopeFirstCount: 5
+    /// Smallest number of first messages that the first option accepts.
+    readonly property int minAutoMarkScopeFirstCount: 1
+    /// Largest number of first messages that the first option accepts.
+    readonly property int maxAutoMarkScopeFirstCount: 60
+    // =========================================================================
     // API Request Sizing
     // =========================================================================
     /// Maximum notification threads whose extra author metadata is prefetched
@@ -182,6 +221,14 @@ QtObject {
     readonly property string authorFailedNotificationTitle: "GitHub Inbox author lookup failed"
     /// Body of the desktop notification sent when author details cannot be loaded.
     readonly property string authorFailedNotificationText: "Author details could not be loaded. The provider may be rate limiting requests."
+    /// Title of the desktop notification that reports, per repository, the messages auto-marking marked.
+    readonly property string autoMarkReportNotificationTitle: "GitHub Inbox auto-marked messages"
+    /// Title of the desktop notification sent when auto-marking could not mark every selected message.
+    readonly property string autoMarkFailedNotificationTitle: "GitHub Inbox auto-marking failed"
+    /// Urgency passed to dms notify -u for the report of marked messages, which needs no attention.
+    readonly property string notificationLowUrgency: "low"
+    /// Urgency passed to dms notify -u for failures, the same as refresh failures.
+    readonly property string notificationNormalUrgency: "normal"
     /// Application name passed to dms notify via the -a flag.
     readonly property string notificationAppName: "GitHub Inbox"
     /// Maximum number of new inbox messages whose title is shown in the

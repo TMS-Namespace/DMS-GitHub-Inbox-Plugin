@@ -9,5 +9,5 @@
         "/usr/lib/x86_64-linux-gnu/qt6/qml"
     ],
     "qt-qml.qmlls.useNoCMakeCalls": true,
-    "cSpell.words": ["popout"]
+    "cSpell.words": ["conditionsbelow", "popout"]
 }

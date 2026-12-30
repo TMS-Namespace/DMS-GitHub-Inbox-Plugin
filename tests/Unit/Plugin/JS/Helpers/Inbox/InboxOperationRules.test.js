@@ -78,4 +78,15 @@ assert.deepEqual(
     { actionType: "repo_done", threadId: "a", repositoryFullName: "one", threadIds: ["a"] }
 );
 
+// A confirmed Done removes only its thread, and the same list comes back when that thread is not in it.
+const listedBefore = messages.length;
+assert.deepEqual(clean(rules.withoutThread(messages, "b").map((item) => item.threadId)), ["a", "c"]);
+assert.equal(
+    rules.withoutThread(messages, "missing"),
+    messages,
+    "a thread that is not listed leaves the list as it was"
+);
+assert.equal(rules.withoutThread(messages, ""), messages, "an empty thread ID removes nothing");
+assert.equal(messages.length, listedBefore, "removal does not change the caller's list");
+
 console.log("Inbox operation rule checks passed");
