@@ -1,0 +1,6 @@
+singleton ApiCallStats 1.0 ApiCallStats.qml
+singleton ProvidersManager 1.0 ProvidersManager.qml
+ErrorService 1.0 ErrorService.qml
+DesktopNotificationService 1.0 DesktopNotificationService.qml
+SettingsService 1.0 SettingsService.qml
+SecretStore 1.0 SecretStore.qml

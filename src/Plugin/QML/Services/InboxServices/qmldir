@@ -1,0 +1,9 @@
+InboxViewState 1.0 InboxViewState.qml
+InboxEnrichmentService 1.0 InboxEnrichmentService.qml
+InboxPreferencesService 1.0 InboxPreferencesService.qml
+InboxFetchService 1.0 InboxFetchService.qml
+InboxRefreshCoordinator 1.0 InboxRefreshCoordinator.qml
+InboxOperations 1.0 InboxOperations.qml
+InboxOperationState 1.0 InboxOperationState.qml
+InboxMutationQueue 1.0 InboxMutationQueue.qml
+InboxMutationService 1.0 InboxMutationService.qml

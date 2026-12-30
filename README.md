@@ -4,8 +4,8 @@ A [Dux Shell (DMS)](https://github.com/duxlabs-dev/dux-shell) widget plugin that
 
 <div align="center">
 
-| Group by repo | Group by date |
-|:---:|:---:|
+|                      Group by repo                       |                      Group by date                       |
+| :------------------------------------------------------: | :------------------------------------------------------: |
 | <img src="images/plugin_group_by_repo.png" width="400"/> | <img src="images/plugin_group_by_date.png" width="400"/> |
 
 </div>
@@ -21,13 +21,13 @@ A [Dux Shell (DMS)](https://github.com/duxlabs-dev/dux-shell) widget plugin that
 - Configurable popup item limit and title line count.
 - Show a `DMS` notification for new incoming threads.
 - Filter options:
-  - Show read, unread, or all threads.
-  - Show threads you participated in, did not participate in, or all threads.
+    - Show read, unread, or all threads.
+    - Show threads you participated in, did not participate in, or all threads.
 
 <div align="center">
 
-| Settings |
-|:---:|
+|                      Settings                       |
+| :-------------------------------------------------: |
 | <img src="images/plugin_settings.png" width="400"/> |
 
 </div>
@@ -36,7 +36,7 @@ A [Dux Shell (DMS)](https://github.com/duxlabs-dev/dux-shell) widget plugin that
 
 This plugin uses a **GitHub classic personal access token**, which can be created on <https://github.com/settings/tokens>.
 
-*Recommended token scope*:
+_Recommended token scope_:
 
 - `notifications`
 - To show full details for threads from private repositories, also enable the full `repo` permission for this token.
@@ -57,29 +57,30 @@ This plugin uses a **GitHub classic personal access token**, which can be create
 ## Version History
 
 - Unreleased
-  - Improvement: GitHub finally fixed their API [`is_done` filter](https://skmtc.dev/github/apis/rest/revisions/2dc97f59b324/changelog). So there is no need anymore for the heuristic analysis of what is done that we had before as a workaround (thanks to [wuzzeb](https://github.com/wuzzeb)).
-  - New: Setting for the number of inbox pages to fetch.
-  - Improvement: Optimized popup opening speed.
-  - Fix: Adapt to new `Dux v2.2` behavior.
-  - Improvement: Various cosmetic changes, including some animations.
+    - Improvement: GitHub finally fixed their API by adding [`is_done`](https://skmtc.dev/github/apis/rest/revisions/2dc97f59b324/changelog) filtering flag. So there is no need anymore for the heuristic analysis of what messages are `done`, that we had before as a workaround (thanks to [wuzzeb](https://github.com/wuzzeb)).
+    - New: Setting for the number of inbox pages to fetch.
+    - Improvement: Optimized popup opening speed.
+    - Improvement: Various cosmetic changes, including some animations.
+    - Improvement: Structural refactoring for easier future maintenance.
+    - Fix: Adapt to new `Dux v2.2` behavior.
 - v2.0.0 :
-  - New: Added setting button in top bar.
-  - Improvement: Migration to `Dux API v2`.
-  - Improvement: Structural refactoring for easier future maintenance.
-  - Improvement: Better test coverage.
-  - Improvement: Basic validation of the authentication token.
-  - Improvement: Some cosmetic changes.
-  - Fix: Bug with how grouping by date works.
-  - Fix: API statistics were showing wrong info.
+    - New: Added setting button in top bar.
+    - Improvement: Migration to `Dux API v2`.
+    - Improvement: Structural refactoring for easier future maintenance.
+    - Improvement: Better test coverage.
+    - Improvement: Basic validation of the authentication token.
+    - Improvement: Some cosmetic changes.
+    - Fix: Bug with how grouping by date works.
+    - Fix: API statistics were showing wrong info.
 - v1.0.1 :
-  - Fixed `DMS` comments [published here](https://github.com/AvengeMedia/dms-plugin-registry/issues/554#issuecomment-5899485656).
-  - Fixed some inbox messages was missing.
-  - Ensuring all command lines uses `bash` to avoid issues when user has a different default shell.
-  - Token passed via `stdin`.
-  - Dynamic `Github` page logic, with improved `done` management logic.
-  - Added retry in specific cases.
+    - Fixed `DMS` comments [published here](https://github.com/AvengeMedia/dms-plugin-registry/issues/554#issuecomment-5899485656).
+    - Fixed some inbox messages was missing.
+    - Ensuring all command lines uses `bash` to avoid issues when user has a different default shell.
+    - Token passed via `stdin`.
+    - Dynamic `Github` page logic, with improved `done` management logic.
+    - Added retry in specific cases.
 - v1.0.0 :
-  - Initial version.
+    - Initial version.
 
 ## Install
 
@@ -113,7 +114,7 @@ support/setup-symlink.sh
 
 Feel free to submit your PR, try to follow [Code Requirements](docs/code_requirements.md).
 
-The plugin has `isDevMode` in `src/QML/Tools/Constants.qml`, which enables logging for debugging when true.
+The plugin has `isDevMode` in `src/Plugin/QML/Helpers/PluginConstants.qml`, which enables logging for debugging when true.
 
 ## Disclaimers
 
